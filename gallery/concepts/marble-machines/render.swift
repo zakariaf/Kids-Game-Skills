@@ -82,7 +82,7 @@ struct Wood {
 }
 
 let BEECH  = Wood(light: RGB(0.95, 0.82, 0.64), dark: RGB(0.80, 0.60, 0.42), ring: 46, fiber: 70, flecks: true, seed: 3)
-let WALNUT = Wood(light: RGB(0.68, 0.43, 0.23), dark: RGB(0.40, 0.22, 0.10), ring: 60, fiber: 120, flecks: false, seed: 11)
+let OAK    = Wood(light: RGB(0.62, 0.56, 0.50), dark: RGB(0.40, 0.35, 0.31), ring: 84, fiber: 120, flecks: false, seed: 11)   // weathered grey oak table
 let CHERRY = Wood(light: RGB(0.80, 0.52, 0.32), dark: RGB(0.56, 0.31, 0.16), ring: 38, fiber: 80, flecks: false, seed: 23)
 
 /// Grain runs along x. `planks` > 0 splits the area into horizontal planks with joints.
@@ -303,16 +303,30 @@ final class Painter {
                 softFill(core, dark.cg(0.42), blur: k * 0.9)
             }
             if gloss {
-                if turned {   // a crisp vertical streak on the lit band, fading toward the ends
-                    let sx = bb.minX + bb.width * lightAt, sw = max(2, bb.width * 0.07)
-                    let sy = bb.minY + bb.height * lightAt, sh = max(2, bb.height * 0.07)
-                    let band = acrossY ? CGRect(x: bb.minX + rim, y: sy - sh / 2, width: bb.width - 2 * rim, height: sh)
-                                       : CGRect(x: sx - sw / 2, y: bb.minY + rim, width: sw, height: bb.height - 2 * rim)
-                    clipped(rr(band, min(sw, sh) * 0.5)) {
-                        linear([gray(1, 0.25), gray(1, 0.80), gray(1, 0.55), gray(1, 0.12)], [0, 0.2, 0.6, 1],
-                               acrossY ? CGPoint(x: band.minX, y: 0) : CGPoint(x: 0, y: band.minY),
-                               acrossY ? CGPoint(x: band.maxX, y: 0) : CGPoint(x: 0, y: band.maxY))
+                if turned {   // lacquer sheen on the lit band: a broad soft glow plus a tapered warm streak, both following the form
+                    let warmHi = RGB(1.0, 0.95, 0.84)
+                    let across = acrossY ? bb.height : bb.width, along = acrossY ? bb.width : bb.height
+                    let a0 = acrossY ? bb.minY : bb.minX, l0 = acrossY ? bb.minX : bb.minY
+                    func pt(_ t: CGFloat, _ s: CGFloat) -> CGPoint {   // t across the axis (0...1), s along it (px from l0)
+                        acrossY ? CGPoint(x: l0 + s, y: a0 + across * t) : CGPoint(x: a0 + across * t, y: l0 + s)
                     }
+                    // broad secondary sheen: a wide, faint band across the lit side
+                    linear([warmHi.cg(0), warmHi.cg(0.16), warmHi.cg(0.20), warmHi.cg(0.16), warmHi.cg(0)],
+                           [max(0, lightAt - 0.24), lightAt - 0.08, lightAt, lightAt + 0.08, min(1, lightAt + 0.26)], pt(0, 0), pt(1, 0))
+                    // tapered streak: a spindle, widest a third of the way down, softened at the edges, fading at both ends
+                    let sw = max(2, across * 0.075), sLen = along - 2 * rim
+                    let spindle = CGMutablePath()
+                    spindle.move(to: pt(lightAt, rim))
+                    spindle.addCurve(to: pt(lightAt, rim + sLen), control1: pt(lightAt - sw * 1.3 / across, rim + sLen * 0.22),
+                                     control2: pt(lightAt - sw * 0.5 / across, rim + sLen * 0.8))
+                    spindle.addCurve(to: pt(lightAt, rim), control1: pt(lightAt + sw * 0.5 / across, rim + sLen * 0.8),
+                                     control2: pt(lightAt + sw * 1.3 / across, rim + sLen * 0.22))
+                    spindle.closeSubpath()
+                    c.saveGState(); c.beginTransparencyLayer(auxiliaryInfo: nil)
+                    softFill(spindle, warmHi.cg(0.72), blur: sw * 0.55)
+                    c.setBlendMode(.destinationIn)
+                    linear([gray(0, 0), gray(0, 1), gray(0, 0.8), gray(0, 0)], [0, 0.22, 0.6, 1], pt(0, rim), pt(0, rim + sLen))
+                    c.endTransparencyLayer(); c.restoreGState()
                 } else {      // a crisp narrow streak just inside the upper-left edge, brightest near the top-left
                     let k = rim * 1.0
                     let streak = shifted(p, k * 0.35, k * 0.55).intersection(p).subtracting(shifted(p, k * 0.75, k * 1.25))
@@ -363,10 +377,18 @@ final class Painter {
     /// Drilled hole in a board.
     func hole(_ p: CGPoint, _ r: CGFloat) {
         let circ = CGPath(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r), transform: nil)
-        fill(circ, RGB(0.42, 0.27, 0.14).cg(0.55))
-        innerShadow(circ, RGB(0.2, 0.1, 0.03).cg(0.85), r * 0.35, r * 0.5, r * 0.5)
-        c.addArc(center: p, radius: r * 1.05, startAngle: 0.15 * .pi, endAngle: 0.85 * .pi, clockwise: false)
-        c.setStrokeColor(gray(1, 0.45)); c.setLineWidth(r * 0.22); c.strokePath()
+        // a little hole-to-hole variation, so the grid does not read as stamped dots
+        let v = CGFloat(hash2(Int32(p.x), Int32(p.y), 77)) - 0.5
+        // shaded upper chamfer just outside the hole, lit lower lip below it
+        c.addArc(center: p, radius: r * 1.12, startAngle: 1.10 * .pi, endAngle: 1.90 * .pi, clockwise: false)
+        c.setStrokeColor(RGB(0.40, 0.24, 0.10).cg(0.30)); c.setLineWidth(r * 0.30); c.strokePath()
+        fill(circ, RGB(0.36, 0.22, 0.10).cg(0.70 + v * 0.12))
+        clipped(circ) {   // the far (lower-right) inner wall catches the light
+            fill(circ.subtracting(circle(CGPoint(x: p.x - r * 0.30, y: p.y - r * 0.42), r)), RGB(0.70, 0.50, 0.30).cg(0.55 + v * 0.15))
+        }
+        innerShadow(circ, RGB(0.16, 0.08, 0.02).cg(0.90), r * 0.30, r * 0.45, r * 0.40)   // shaded upper inner edge
+        c.addArc(center: p, radius: r * 1.10, startAngle: 0.12 * .pi, endAngle: 0.88 * .pi, clockwise: false)
+        c.setStrokeColor(RGB(1.0, 0.97, 0.88).cg(0.62 + v * 0.12)); c.setLineWidth(r * 0.30); c.strokePath()
     }
 
     func text(_ s: String, _ center: CGPoint, size: CGFloat, color: CGColor, weight: NSFont.Weight = .black) {
@@ -492,7 +514,7 @@ extension Painter {
         let bw = u * 1.35 * s, bh = u * 0.42 * s
         let capW = u * 1.15 * s, capH = u * 0.34 * s
         let top = p.y - hh
-        let R = u * 0.42 * s, e = R * 0.40, turns = 3.5
+        let R = u * 0.42 * s, e = R * 0.48, turns = 3.5
         let thick = max(5, u * 0.14 * s)
         let y0 = p.y + bh * 0.35, y1 = top - capH * 0.35      // ends run into the base and the cap
         func pt(_ a: CGFloat) -> CGPoint {
@@ -516,24 +538,28 @@ extension Painter {
         }
         if curFront { front.append(cur) } else { back.append(cur) }
         castShadow(line(all).copy(strokingWithWidth: thick, lineCap: .round, lineJoin: .round, miterLimit: 1), lift: u * 0.18 * s, strength: 0.8)
+        // back passes: in the coil's own shadow, thinner (further away), deep green with no highlight
         for seg in back {
             let lp = line(seg)
-            c.addPath(lp); c.setLineWidth(thick); c.setLineCap(.butt); c.setStrokeColor(GREEN.scaled(0.34).cg()); c.strokePath()
-            c.addPath(lp); c.setLineWidth(thick * 0.62); c.setStrokeColor(GREEN.scaled(0.58).cg()); c.strokePath()
+            c.addPath(lp); c.setLineWidth(thick * 0.86); c.setLineCap(.butt); c.setStrokeColor(GREEN.scaled(0.20).cg()); c.strokePath()
+            c.addPath(lp); c.setLineWidth(thick * 0.50); c.setStrokeColor(GREEN.scaled(0.36).cg()); c.strokePath()
             c.setLineCap(.round)
         }
+        // front passes: a rounded tube, lit on its upper side, with a warm lacquer glint on the part facing the light
         for seg in front {
             let lp = line(seg)
             c.setLineCap(.butt)
-            c.saveGState(); shadow(thick * 0.2, thick * 0.3, thick * 0.5, gray(0, 0.40))
-            c.addPath(lp); c.setLineWidth(thick); c.setStrokeColor(GREEN.scaled(0.42).cg()); c.strokePath(); c.restoreGState()
-            c.addPath(lp); c.setLineWidth(thick * 0.72); c.setStrokeColor(GREEN.cg()); c.strokePath()
+            c.saveGState(); shadow(thick * 0.25, thick * 0.4, thick * 0.6, gray(0, 0.50))
+            c.addPath(lp); c.setLineWidth(thick); c.setStrokeColor(GREEN.scaled(0.38).cg()); c.strokePath(); c.restoreGState()
+            c.addPath(lp); c.setLineWidth(thick * 0.74); c.setStrokeColor(GREEN.cg()); c.strokePath()
+            c.saveGState(); c.translateBy(x: -thick * 0.04, y: -thick * 0.12)
+            c.addPath(lp); c.setLineWidth(thick * 0.42); c.setStrokeColor(GREEN.mix(RGB(0.75, 0.95, 0.55), 0.35).cg()); c.strokePath()
+            c.restoreGState()
             c.setLineCap(.round)
-            // specular on the upper side of the wire, on the part of the coil that faces the light
             let n = seg.count
-            let hl = Array(seg[(n * 18 / 100)..<max(n * 18 / 100 + 2, n * 62 / 100)])
-            c.saveGState(); c.translateBy(x: -thick * 0.06, y: -thick * 0.20)
-            c.addPath(line(hl)); c.setLineWidth(thick * 0.20); c.setStrokeColor(RGB(0.86, 1.0, 0.84).cg(0.90)); c.strokePath()
+            let hl = Array(seg[(n * 22 / 100)..<max(n * 22 / 100 + 2, n * 58 / 100)])
+            c.saveGState(); c.translateBy(x: -thick * 0.06, y: -thick * 0.18)
+            c.addPath(line(hl)); c.setLineWidth(thick * 0.22); c.setStrokeColor(RGB(1.0, 0.98, 0.88).cg(0.85)); c.strokePath()
             c.restoreGState()
         }
         // turned base and cap drawn over the wire ends
@@ -541,6 +567,9 @@ extension Painter {
         lacquer(base, GREEN, lift: u * 0.12 * s, seed: 5, turned: true)
         latheRings(base, base.boundingBox, at: [p.y + bh * 0.30], GREEN.scaled(0.3))
         let cap = rr(CGRect(x: p.x - capW / 2, y: top - capH, width: capW, height: capH), capH * 0.5)
+        // contact shadow: the cap sits on the top coil and darkens the wire just under it
+        softFill(CGPath(ellipseIn: CGRect(x: p.x - capW * 0.46 + capH * 0.10, y: top - capH * 0.30, width: capW * 0.92, height: capH * 0.85), transform: nil),
+                 gray(0.02, 0.55), blur: capH * 0.35)
         lacquer(cap, RED, lift: u * 0.20 * s, seed: 6, turned: true)
         latheRings(cap, cap.boundingBox, at: [top - capH * 0.40], RED.scaled(0.3))
     }
@@ -587,54 +616,6 @@ extension Painter {
         fill(circle(CGPoint(x: p.x + r * 0.05, y: p.y - r * 0.68), r * 0.07), gray(1, 0.7))
     }
 
-    /// Motion copy: the marble's own clear blue, see-through, with its glass highlight kept.
-    func marbleGhost(_ p: CGPoint, _ r: CGFloat, alpha: CGFloat) {
-        c.saveGState(); c.setAlpha(alpha); c.beginTransparencyLayer(auxiliaryInfo: nil)
-        let body = circle(p, r)
-        clipped(body) {
-            radial([RGB(0.10, 0.74, 1.0).cg(), RGB(0.0, 0.52, 1.0).cg(), RGB(0.0, 0.36, 0.95).cg()], [0, 0.6, 1],
-                   CGPoint(x: p.x - r * 0.25, y: p.y - r * 0.3), 0, p, r * 1.05)
-            // glass is deepest at its edge: a saturated blue rim keeps the copy reading as the blue marble
-            radial([gray(0, 0), RGB(0.0, 0.40, 0.95).cg(0), RGB(0.0, 0.34, 0.92).cg(0.9)], [0, 0.62, 1], p, 0, p, r, extend: false)
-        }
-        c.endTransparencyLayer(); c.restoreGState()
-        var hl = CGAffineTransform(translationX: p.x, y: p.y).rotated(by: -0.5).translatedBy(x: -p.x, y: -p.y)
-        fill(CGPath(ellipseIn: CGRect(x: p.x - r * 0.62, y: p.y - r * 0.68, width: r * 0.52, height: r * 0.36), transform: &hl), gray(1, min(0.85, alpha * 1.9)))
-    }
-
-    /// Moving-air streaks: tapered, slightly wavy, rising a little, and strong all the way across the marble's
-    /// climb (they only fade after it). Small drifting ticks ride the stream past the climb, pointing downwind.
-    func windStreaks(from x0: CGFloat, to x1: CGFloat, ys: [CGFloat], ticksAt: [CGFloat]) {
-        for (i, y) in ys.enumerated() {
-            let n = 36
-            let reach = CGFloat([1.0, 0.92, 0.96][i % 3])
-            func at(_ t: CGFloat) -> CGPoint {
-                CGPoint(x: x0 + (x1 - x0) * t * reach, y: y + sin(t * 2.6 * .pi + CGFloat(i)) * u * 0.05 - u * 0.12 * t * t)
-            }
-            var prev = at(0)
-            for k in 1...n {
-                let t = CGFloat(k) / CGFloat(n)
-                let q = at(t)
-                c.addLines(between: [prev, q])
-                c.setLineWidth(u * (0.075 - 0.040 * t)); c.setStrokeColor(CREAM.cg(0.78 * (1 - smooth(0.62, 1.0, Double(t)) * 0.85)))
-                c.strokePath()
-                prev = q
-            }
-            // drifting ticks: little open chevrons riding the stream, pointing downwind
-            for tx in ticksAt {
-                let t = (tx - x0) / ((x1 - x0) * reach)
-                guard t > 0, t < 1 else { continue }
-                let q = at(t), q2 = at(min(1, t + 0.02))
-                let ang = atan2(q2.y - q.y, q2.x - q.x)
-                withLocal(CGPoint(x: q.x, y: q.y - u * 0.15), ang) {
-                    let h = u * 0.075
-                    c.move(to: CGPoint(x: -h, y: -h)); c.addLine(to: CGPoint(x: 0, y: 0)); c.addLine(to: CGPoint(x: -h, y: h))
-                    c.setLineWidth(u * 0.035); c.setStrokeColor(CREAM.cg(0.85)); c.strokePath()
-                }
-            }
-        }
-    }
-
     func goalCup(at p: CGPoint, scale s: CGFloat) {
         let w = u * 1.7 * s, h = u * 1.35 * s, bw = w * 0.62
         let body = CGMutablePath()
@@ -665,18 +646,29 @@ extension Painter {
     }
 
     func pegDoll(at p: CGPoint, scale s: CGFloat, look: CGPoint) {
-        let bw = u * 0.78 * s, bh = u * 1.05 * s, hr = u * 0.42 * s
-        // raised arm (cheering): a lacquered dowel with a turned-bead hand, drawn first so the body overlaps the shoulder
-        let shoulder = CGPoint(x: p.x + bw * 0.22, y: p.y - bh * 0.60)
-        let hand = CGPoint(x: p.x + bw * 0.80, y: p.y - bh * 1.10)
-        let aw = u * 0.16 * s
+        let bw = u * 0.80 * s, bh = u * 1.05 * s, hr = u * 0.54 * s
+        // raised arm (cheering): a turned peg, a red sleeve dowel that tapers to a cream cuff and a round beech hand,
+        // drawn first so the body overlaps the shoulder
+        let shoulder = CGPoint(x: p.x + bw * 0.26, y: p.y - bh * 0.56)
+        let hand = CGPoint(x: p.x + bw * 1.10, y: p.y - bh * 1.02)
+        let len = hypot(hand.x - shoulder.x, hand.y - shoulder.y)
+        let w0 = u * 0.24 * s, w1 = u * 0.17 * s, hR = u * 0.15 * s
         withLocal(shoulder, atan2(hand.y - shoulder.y, hand.x - shoulder.x)) {
-            let len = hypot(hand.x - shoulder.x, hand.y - shoulder.y)
-            lacquer(rr(CGRect(x: -aw * 0.5, y: -aw / 2, width: len + aw * 0.5, height: aw), aw / 2), RED.scaled(0.95), lift: u * 0.12 * s, gloss: false, seed: 15)
+            let cuffX = len - hR * 0.9
+            let sleeve = CGMutablePath()
+            sleeve.move(to: CGPoint(x: 0, y: -w0 / 2))
+            sleeve.addCurve(to: CGPoint(x: cuffX, y: -w1 / 2), control1: CGPoint(x: cuffX * 0.4, y: -w0 / 2), control2: CGPoint(x: cuffX * 0.7, y: -w1 / 2))
+            sleeve.addLine(to: CGPoint(x: cuffX, y: w1 / 2))
+            sleeve.addCurve(to: CGPoint(x: 0, y: w0 / 2), control1: CGPoint(x: cuffX * 0.7, y: w1 / 2), control2: CGPoint(x: cuffX * 0.4, y: w0 / 2))
+            sleeve.addArc(center: .zero, radius: w0 / 2, startAngle: .pi / 2, endAngle: .pi * 1.5, clockwise: false)
+            sleeve.closeSubpath()
+            lacquer(sleeve, RED.scaled(0.95), lift: u * 0.12 * s, seed: 15, turned: true, acrossY: true)
+            latheRings(sleeve, sleeve.boundingBox, at: [cuffX * 0.30], RED.scaled(0.3), acrossY: true)
+            let hb = CGRect(x: cuffX + hR * 0.05, y: -hR, width: hR * 2, height: hR * 2)
+            beechPart(CGPath(ellipseIn: hb, transform: nil), lift: u * 0.12 * s, seed: 16, turned: true, acrossY: true)
+            beechPart(rr(CGRect(x: cuffX - u * 0.05 * s, y: -w1 * 0.66, width: u * 0.11 * s, height: w1 * 1.32), u * 0.05 * s),
+                      lift: u * 0.04 * s, seed: 18, tint: CREAM, turned: true, acrossY: true)
         }
-        let hand2 = circle(hand, u * 0.12 * s)
-        beechPart(hand2, lift: u * 0.12 * s, seed: 16)
-        fill(circle(CGPoint(x: hand.x - u * 0.04 * s, y: hand.y - u * 0.045 * s), u * 0.035 * s), gray(1, 0.6))
 
         let body = CGMutablePath()
         body.move(to: CGPoint(x: p.x - bw / 2, y: p.y))
@@ -686,13 +678,19 @@ extension Painter {
         body.addLine(to: CGPoint(x: p.x + bw / 2, y: p.y))
         body.closeSubpath()
         let bodyR = body.copy(strokingWithWidth: u * 0.1 * s, lineCap: .round, lineJoin: .round, miterLimit: 1).union(body)
-        lacquer(bodyR, RED, lift: u * 0.16 * s, seed: 10)
-        clipped(bodyR) {
-            for (dx, dy) in [(-0.22, -0.35), (0.2, -0.5), (0.05, -0.15), (-0.28, -0.05), (0.3, -0.1)] {
-                fill(circle(CGPoint(x: p.x + bw * CGFloat(dx), y: p.y + bh * CGFloat(dy)), u * 0.055 * s), CREAM.cg(0.9))
+        lacquer(bodyR, RED, lift: u * 0.16 * s, seed: 10, turned: true)
+        clipped(bodyR) {   // polka dots on an even offset grid, painted on
+            let dx = bw * 0.30, dy = bh * 0.20
+            for row in 0..<5 {
+                let off = row % 2 == 0 ? 0 : dx / 2
+                for col in -2...2 {
+                    let q = CGPoint(x: p.x + CGFloat(col) * dx + off, y: p.y - bh * 0.10 - CGFloat(row) * dy)
+                    fill(circle(q, u * 0.05 * s), CREAM.cg(0.92))
+                    fill(circle(CGPoint(x: q.x - u * 0.015 * s, y: q.y - u * 0.018 * s), u * 0.018 * s), gray(1, 0.55))
+                }
             }
         }
-        let hc = CGPoint(x: p.x, y: p.y - bh * 0.82 - hr)
+        let hc = CGPoint(x: p.x, y: p.y - bh * 0.80 - hr)
         let head = circle(hc, hr)
         castShadow(head, lift: u * 0.14 * s)
         clipped(head) {
@@ -702,25 +700,26 @@ extension Painter {
         }
         let hair = CGMutablePath()
         hair.addArc(center: hc, radius: hr * 1.04, startAngle: .pi * 1.02, endAngle: .pi * 1.98, clockwise: false)
-        hair.addQuadCurve(to: CGPoint(x: hc.x - hr * 1.02, y: hc.y - hr * 0.02), control: CGPoint(x: hc.x, y: hc.y - hr * 0.55))
+        hair.addQuadCurve(to: CGPoint(x: hc.x - hr * 1.02, y: hc.y - hr * 0.02), control: CGPoint(x: hc.x, y: hc.y - hr * 0.62))
         hair.closeSubpath()
         lacquer(hair, BLUE, lift: 2, gloss: false)
         let dir = CGPoint(x: look.x - hc.x, y: look.y - hc.y), dl = hypot(dir.x, dir.y)
-        let lx = dir.x / dl * hr * 0.18, ly = dir.y / dl * hr * 0.18
-        for ex in [-0.33, 0.33] {
-            let e = CGPoint(x: hc.x + hr * CGFloat(ex) + lx, y: hc.y + hr * 0.08 + ly)
-            fill(circle(e, hr * 0.12), INK.cg())
-            fill(circle(CGPoint(x: e.x - hr * 0.035, y: e.y - hr * 0.04), hr * 0.04), gray(1, 0.9))
+        let lx = dir.x / dl * hr * 0.12, ly = dir.y / dl * hr * 0.12
+        for ex in [-0.34, 0.34] {
+            let e = CGPoint(x: hc.x + hr * CGFloat(ex) + lx, y: hc.y + hr * 0.10 + ly)
+            fill(CGPath(ellipseIn: CGRect(x: e.x - hr * 0.13, y: e.y - hr * 0.17, width: hr * 0.26, height: hr * 0.34), transform: nil), INK.cg())
+            fill(circle(CGPoint(x: e.x - hr * 0.04, y: e.y - hr * 0.07), hr * 0.055), gray(1, 0.95))
         }
-        for ex in [-0.55, 0.55] {
-            fill(circle(CGPoint(x: hc.x + hr * CGFloat(ex) + lx * 0.6, y: hc.y + hr * 0.38 + ly * 0.5), hr * 0.14), RGB(1, 0.45, 0.4).cg(0.45))
+        for ex in [-0.58, 0.58] {
+            fill(circle(CGPoint(x: hc.x + hr * CGFloat(ex) + lx * 0.6, y: hc.y + hr * 0.42 + ly * 0.5), hr * 0.17), RGB(1, 0.45, 0.4).cg(0.45))
         }
-        let m = CGPoint(x: hc.x + lx * 0.8, y: hc.y + hr * 0.42 + ly * 0.6)
+        let m = CGPoint(x: hc.x + lx * 0.8, y: hc.y + hr * 0.44 + ly * 0.6)
         let mouth = CGMutablePath()
-        mouth.move(to: CGPoint(x: m.x - hr * 0.2, y: m.y - hr * 0.05))
-        mouth.addQuadCurve(to: CGPoint(x: m.x + hr * 0.2, y: m.y - hr * 0.05), control: CGPoint(x: m.x, y: m.y + hr * 0.32))
+        mouth.move(to: CGPoint(x: m.x - hr * 0.26, y: m.y - hr * 0.06))
+        mouth.addQuadCurve(to: CGPoint(x: m.x + hr * 0.26, y: m.y - hr * 0.06), control: CGPoint(x: m.x, y: m.y + hr * 0.42))
         mouth.closeSubpath()
         fill(mouth, RGB(0.55, 0.12, 0.10).cg())
+        clipped(mouth) { fill(circle(CGPoint(x: m.x, y: m.y + hr * 0.26), hr * 0.13), RGB(0.95, 0.45, 0.42).cg()) }
         fill(CGPath(ellipseIn: CGRect(x: hc.x - hr * 0.62, y: hc.y - hr * 0.55, width: hr * 0.5, height: hr * 0.3), transform: nil), gray(1, 0.35))
     }
 
@@ -964,12 +963,6 @@ struct Layout {
     var goInTray = false    // the Go knob sits in its own socket at the tray's right end
 }
 
-func bezier(_ p0: CGPoint, _ c1: CGPoint, _ c2: CGPoint, _ p3: CGPoint, _ t: CGFloat) -> CGPoint {
-    let m = 1 - t
-    let a = m * m * m, b = 3 * m * m * t, c = 3 * m * t * t, d = t * t * t
-    return CGPoint(x: a * p0.x + b * c1.x + c * c2.x + d * p3.x, y: a * p0.y + b * c1.y + c * c2.y + d * p3.y)
-}
-
 func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     let P = Painter(w, h)
     let c = P.c
@@ -984,13 +977,14 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     let gy0 = B.minY + step * 0.55
     func gp(_ col: CGFloat, _ row: CGFloat) -> CGPoint { CGPoint(x: gx0 + col * step, y: gy0 + row * step) }   // hole (col, row)
 
-    // Table: warm walnut planks, calmer than the board (straighter, lower-contrast grain), darkening into the corners
-    var tableWood = WALNUT
-    tableWood.warp = 1.6; tableWood.contrast = 0.55; tableWood.ring = 84
+    // Table: cool, weathered grey-brown oak planks, calmer than the board (straighter, lower-contrast grain), darkening
+    // into the corners. Cooler and lighter than the cherry tray, so the tray, HUD and board all separate from it.
+    var tableWood = OAK
+    tableWood.warp = 1.6; tableWood.contrast = 0.60
     let table = woodImage(w, h, tableWood, planks: 4)
     c.draw(table, in: CGRect(x: 0, y: 0, width: P.W, height: P.H))
     let tmid = CGPoint(x: P.W / 2, y: P.H * 0.48)
-    P.radial([gray(0, 0), gray(0, 0.10), gray(0.02, 0.48)], [0, 0.45, 1], tmid, 0, tmid, hypot(P.W, P.H) * 0.56)
+    P.radial([gray(0, 0), gray(0, 0.06), gray(0.02, 0.36)], [0, 0.45, 1], tmid, 0, tmid, hypot(P.W, P.H) * 0.56)
 
     // Board: beech panel in a raised frame. Bevels are soft gradients, never a hairline.
     let frameR = B.insetBy(dx: -u * 0.32, dy: -u * 0.32)
@@ -1011,7 +1005,7 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     var yy = gy0
     while yy < B.maxY - step * 0.3 {
         var xx = gx0
-        while xx < B.maxX - step * 0.3 { P.hole(CGPoint(x: xx, y: yy), holeU * 0.065); xx += step }
+        while xx < B.maxX - step * 0.3 { P.hole(CGPoint(x: xx, y: yy), holeU * 0.072); xx += step }
         yy += step
     }
 
@@ -1056,7 +1050,10 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     // the wall between spring and seesaw: a turned walnut post with a red painted cap, so it reads as an obstacle
     let wx = gp(8, 0).x
     let wTop = gp(0, 6).y, wBot = lowPegY
-    let wb = CGRect(x: wx - u * 0.30, y: wTop - u * 0.30, width: u * 0.60, height: wBot - wTop + u * 0.62)
+    // the post stands on its own pegged plinth, whose top is the same ground line as the other shelves
+    let plinth = CGRect(x: wx - u * 0.42, y: lowPegY - u * 0.24, width: u * 0.84, height: u * 0.48)
+    P.beechPart(rr(plinth, u * 0.14), lift: u * 0.07, seed: 8)
+    let wb = CGRect(x: wx - u * 0.30, y: wTop - u * 0.30, width: u * 0.60, height: plinth.minY + u * 0.04 - (wTop - u * 0.30))
     c.saveGState()
     c.translateBy(x: wb.midX, y: wb.midY); c.rotate(by: .pi / 2)
     let postR = CGRect(x: -wb.height / 2, y: -wb.width / 2, width: wb.height, height: wb.width)
@@ -1086,9 +1083,10 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     P.seesaw(at: pivot, scale: 1, tilt: tilt)
 
     // goal: cup on its shelf, star above and to the RIGHT of the marble's way in
-    let goalStarP = CGPoint(x: cupX + u * 0.45, y: rimTopY - u * 1.05)
-    P.radial([RGB(1, 0.90, 0.55).cg(0.38), RGB(1, 0.85, 0.4).cg(0)], [0, 1], goalStarP, 0, goalStarP, u * 1.05, extend: false)
-    P.goldStar(goalStarP, u * 0.5, filled: true, rot: 0.12, lift: u * 0.45)
+    // the star floats well clear of the cup rim, the path and the frame, lifted high with a soft warm glow under it
+    let goalStarP = CGPoint(x: cupX + u * 0.18, y: rimTopY - u * 1.75)
+    P.radial([RGB(1, 0.93, 0.62).cg(0.62), RGB(1, 0.90, 0.55).cg(0.30), RGB(1, 0.85, 0.4).cg(0)], [0, 0.5, 1], goalStarP, 0, goalStarP, u * 1.0, extend: false)
+    P.goldStar(goalStarP, u * 0.5, filled: true, rot: 0.12, lift: u * 0.70)
     P.goalCup(at: CGPoint(x: cupX, y: shelfY), scale: 1)
 
     // ---- The run in progress: one continuous trail ----
@@ -1101,7 +1099,8 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     let rampLen = hypot(pegB.x - pegA.x, pegB.y - pegA.y)
     let tIn = (tubeOut.x - pegA.x) / (pegB.x - pegA.x)
     let tEnd = 1 + u * 0.40 / rampLen
-    let capPt = CGPoint(x: S - u * 0.12, y: capTopY - trailOff)
+    let capPt = CGPoint(x: S + u * 0.10, y: capTopY - trailOff)          // where it leaves the cap, going up
+    let fallPt = CGPoint(x: S - u * 0.26, y: capTopY - trailOff)         // where it lands on the cap, coming down
     let landPt = onBeam(mlx, -ST - trailOff)
     let riseTop = CGPoint(x: capPt.x, y: airY + u * 0.62)                  // straight up out of the spring...
     let arcC1 = CGPoint(x: capPt.x + u * 0.30, y: airY - u * 0.40)         // ...bent right where it enters the airstream
@@ -1111,14 +1110,11 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     travelled.addLine(to: onRamp(tIn))
     travelled.addLine(to: onRamp(tEnd))
     let rEnd = onRamp(tEnd)
-    travelled.addQuadCurve(to: capPt, control: CGPoint(x: rEnd.x + (capPt.x - rEnd.x) * 0.8, y: rEnd.y - u * 0.05))
-    // dots stop where the motion copies begin, so the copies stay clean
-    func lerp(_ a: CGPoint, _ b: CGPoint, _ t: CGFloat) -> CGPoint { CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t) }
-    let tCut: CGFloat = 0.80
+    // off the ramp it falls in a parabola onto the left of the cap; the spring throws it straight up from the cap's middle
+    travelled.addQuadCurve(to: fallPt, control: CGPoint(x: rEnd.x + (fallPt.x - rEnd.x) * 0.70, y: rEnd.y + u * 0.02))
+    travelled.move(to: capPt)
     travelled.addLine(to: riseTop)
-    let q01 = lerp(riseTop, arcC1, tCut), q12 = lerp(arcC1, arcC2, tCut), q23 = lerp(arcC2, landPt, tCut)
-    let q012 = lerp(q01, q12, tCut), q123 = lerp(q12, q23, tCut)
-    travelled.addCurve(to: lerp(q012, q123, tCut), control1: q01, control2: q012)
+    travelled.addCurve(to: landPt, control1: arcC1, control2: arcC2)
     let ahead = CGMutablePath()
     let beamEnd = onBeam(SL / 2 + u * 0.05, -ST - trailOff)
     ahead.move(to: landPt)
@@ -1126,16 +1122,17 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     let rimIn = CGPoint(x: cupX - u * 0.25, y: rimTopY + u * 0.10)
     ahead.addQuadCurve(to: rimIn, control: CGPoint(x: beamEnd.x + u * 0.50, y: beamEnd.y - u * 0.05))
 
-    // the airstream: streamers tied to the fan plus faint streaks that cross the marble's climb
+    // the airstream is carried by the fabric streamers tied to the fan; they stop short of the marble's climb
     let fanFace = fanP.x + u * 0.55
-    P.windStreaks(from: fanFace + u * 0.55, to: S + u * 1.6, ys: [airY - u * 0.42, airY + u * 0.02, airY + u * 0.44],
-                  ticksAt: [S + u * 0.42, S + u * 0.95])
-    for (path, alpha) in [(travelled as CGPath, 0.85), (ahead as CGPath, 0.42)] {
-        c.saveGState()
-        P.shadow(u * 0.015, u * 0.02, u * 0.03, gray(0.2, 0.25 * alpha))
-        c.addPath(path); c.setLineDash(phase: 0, lengths: [0.001, u * 0.27]); c.setLineWidth(u * 0.11)
-        c.setStrokeColor(RGB(1, 0.98, 0.93).cg(alpha)); c.strokePath()
+    // the trail: cream beads with a warm brown rim and a soft drop shadow, so they read on pale pine
+    for (path, alpha) in [(travelled as CGPath, 1.0), (ahead as CGPath, 0.55)] {
+        c.saveGState(); c.setAlpha(CGFloat(alpha)); c.beginTransparencyLayer(auxiliaryInfo: nil)
+        c.setLineDash(phase: 0, lengths: [0.001, u * 0.27])
+        c.saveGState(); P.shadow(u * 0.03, u * 0.045, u * 0.06, gray(0.1, 0.45))
+        c.addPath(path); c.setLineWidth(u * 0.15); c.setStrokeColor(RGB(0.42, 0.22, 0.08).cg()); c.strokePath()
         c.restoreGState()
+        c.addPath(path); c.setLineWidth(u * 0.095); c.setStrokeColor(RGB(1, 0.97, 0.90).cg()); c.strokePath()
+        c.endTransparencyLayer(); c.restoreGState()
     }
     P.streamers(from: CGPoint(x: fanFace - u * 0.05, y: airY), length: u * 0.95)
 
@@ -1143,11 +1140,6 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     let bs: CGFloat = 0.62
     P.bird(at: CGPoint(x: wx + u * 0.02, y: capR.minY - u * 0.70 * bs), scale: bs, look: marbleP, lift: u * 0.10)
 
-    // marble motion: copies in the marble's own colours along its path, fading with age, then the marble
-    for (t, a, k) in [(0.865, 0.38, 0.76), (0.93, 0.45, 0.88)] {
-        let q = bezier(riseTop, arcC1, arcC2, landPt, CGFloat(t))
-        P.marbleGhost(CGPoint(x: q.x, y: q.y - (mr - trailOff)), mr * CGFloat(k), alpha: CGFloat(a))
-    }
     P.marble(marbleP, mr, shadowLift: u * 0.40)
 
     // the cheering doll stands on its own little pegged shelf in the lower left, watching the whole run
@@ -1159,7 +1151,7 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     // ---- Tray ----
     let T = L.tray
     let trayPath = rr(T, u * 0.4)
-    P.castShadow(trayPath, lift: u * 0.25)
+    P.castShadow(trayPath, lift: u * 0.34, strength: 1.5)
     let trayTex = woodImage(Int(T.width), Int(T.height), CHERRY)
     P.clipped(trayPath) {
         c.draw(trayTex, in: T)
@@ -1170,13 +1162,14 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
     let counts = ["2", "1", "0", "1"]
     let n = 4
     let pad = u * 0.22
-    let wellsW = L.goInTray ? T.width - 2 * L.goR - 2 * pad : T.width
+    let wellsW = L.goInTray && !L.trayVertical ? T.width - 2 * L.goR - 2 * pad : T.width
+    let wellsH = L.goInTray && L.trayVertical ? T.height - 2 * L.goR - 2 * pad : T.height
     var badges: [(CGPoint, String, Bool)] = []
     for i in 0..<n {
         var cell: CGRect
         if L.trayVertical {
             let cols = 2, rows = 2
-            let cw = (wellsW - pad * CGFloat(cols + 1)) / CGFloat(cols), ch = (T.height - pad * CGFloat(rows + 1)) / CGFloat(rows)
+            let cw = (wellsW - pad * CGFloat(cols + 1)) / CGFloat(cols), ch = (wellsH - pad * CGFloat(rows + 1)) / CGFloat(rows)
             cell = CGRect(x: T.minX + pad + CGFloat(i % cols) * (cw + pad), y: T.minY + pad + CGFloat(i / cols) * (ch + pad), width: cw, height: ch)
         } else {
             let cw = (wellsW - pad * CGFloat(n + 1)) / CGFloat(n)
@@ -1196,13 +1189,14 @@ func render(_ w: Int, _ h: Int, _ L: Layout, _ out: String) {
             c.setLineWidth(u * 0.035); c.setStrokeColor(CREAM.cg(0.55)); c.strokePath()
             c.restoreGState()
         }
-        // the piece fills about 70% of its well; the count badge overlaps the well's top-right corner
+        // the count badge sits fully inside the well's top-right corner; the piece fills the rest, nudged down-left
+        let br = u * 0.30, bInset = u * 0.07
         let ext = [(2.15, 1.0), (2.1, 0.9), (1.15, 1.45), (1.24, 1.6)][i]   // piece extents in u at scale 1
-        let ps = min(cell.width * 0.74 / (u * CGFloat(ext.0)), cell.height * 0.74 / (u * CGFloat(ext.1)))
-        P.trayPiece(i, CGPoint(x: cell.midX, y: cell.midY), ps, bare: empty)
-        badges.append((CGPoint(x: cell.maxX - u * 0.10, y: cell.minY + u * 0.10), counts[i], empty))
+        let ps = min(cell.width * 0.70 / (u * CGFloat(ext.0)), cell.height * 0.70 / (u * CGFloat(ext.1)))
+        P.trayPiece(i, CGPoint(x: cell.midX - br * 0.30, y: cell.midY + br * 0.30), ps, bare: empty)
+        badges.append((CGPoint(x: cell.maxX - br - bInset, y: cell.minY + br + bInset), counts[i], empty))
     }
-    for (bp, txt, empty) in badges { P.badge(bp, u * 0.34, txt, dim: empty) }
+    for (bp, txt, empty) in badges { P.badge(bp, u * 0.30, txt, dim: empty) }
 
     // ---- HUD ----
     P.roundButton(L.home, L.buttonR, RGB(0.93, 0.80, 0.62)) { p, r in P.embossedIcon(P.housePath(p, r), BLUE.cg()) }
@@ -1285,15 +1279,21 @@ do {
 
 // iPhone 2556x1179: board left, side panel right. Both stay inside the safe area:
 // at least 59 pt (177 px) from either long edge and 21 pt (63 px) above the bottom edge.
+// The side column runs the board frame's full height: 61 pt buttons, the plaque, then the tray with the Go knob
+// in its own socket at the bottom. Buttons, plaque and tray share the same outer edges.
 do {
     let px0: CGFloat = 1790, pw: CGFloat = 2376 - 1790
     let bh: CGFloat = 1010
     let board = CGRect(x: 216, y: 66, width: (bh * boardAspect).rounded(), height: bh)
+    let fu = bh / 8.8, colTop = board.minY - fu * 0.32, colBot = board.maxY + fu * 0.32
+    let bR: CGFloat = 92, goR: CGFloat = 112, gap: CGFloat = 26
+    let plaque = CGRect(x: px0, y: colTop + 2 * bR + gap, width: pw, height: 116)
+    let tray = CGRect(x: px0, y: plaque.maxY + gap, width: pw, height: colBot - plaque.maxY - gap)
     render(2556, 1179, Layout(
         board: board,
-        tray: CGRect(x: px0, y: 340, width: pw, height: 540),
+        tray: tray,
         trayVertical: true,
-        home: CGPoint(x: px0 + 76, y: 106), restart: CGPoint(x: px0 + pw - 76, y: 106), buttonR: 68,
-        plaque: CGRect(x: px0, y: 190, width: pw, height: 122),
-        go: CGPoint(x: px0 + pw / 2, y: 993), goR: 100), "\(outDir)/iphone.jpg")
+        home: CGPoint(x: px0 + bR, y: colTop + bR), restart: CGPoint(x: px0 + pw - bR, y: colTop + bR), buttonR: bR,
+        plaque: plaque,
+        go: CGPoint(x: tray.midX, y: tray.maxY - fu * 0.22 - goR), goR: goR, goInTray: true), "\(outDir)/iphone.jpg")
 }
