@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Judge verdict",
+  "description": "One judge's verdict for one round of the render-judge-fix loop. pass must be false if any problem is blocker or visible.",
+  "type": "object",
+  "required": ["judge", "round", "pass", "score", "problems", "good", "not_checked"],
+  "additionalProperties": false,
+  "properties": {
+    "judge": {
+      "type": "string",
+      "enum": ["art", "child", "motion", "engineer", "hero-gate", "sound"]
+    },
+    "round": { "type": "integer", "minimum": 1 },
+    "pass": {
+      "type": "boolean",
+      "description": "True only if no problem has severity blocker or visible."
+    },
+    "score": { "type": "number", "minimum": 0, "maximum": 10 },
+    "problems": {
+      "type": "array",
+      "description": "Ranked, most severe first. Each claim verified before it is listed.",
+      "items": {
+        "type": "object",
+        "required": ["severity", "what", "evidence", "fix", "file"],
+        "additionalProperties": false,
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": ["blocker", "visible", "polish"],
+            "description": "blocker: crash, hang, stuck child, a child's creation lost, broken picture at a named moment. visible: a parent or designer would notice. polish: only an expert would."
+          },
+          "what": { "type": "string", "description": "One moment, one problem, in plain words." },
+          "evidence": {
+            "type": "string",
+            "description": "Image or film file names, frame numbers, crop rectangles, measured numbers, file:line."
+          },
+          "fix": { "type": "string", "description": "The fix at the root, with exact numbers where possible." },
+          "file": { "type": "string", "description": "Source file (repo-relative) the fix belongs in, or 'unknown'." },
+          "moment": { "type": "string", "description": "Named shot, strip or film moment." },
+          "size": { "type": "string", "description": "Device size name, or 'all'." },
+          "earlier": { "type": "string", "description": "Id or short text of the earlier finding this repeats, if any." }
+        }
+      }
+    },
+    "fixed_since_last": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Earlier problems confirmed fixed, each with its evidence."
+    },
+    "good": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "What works and must be kept by the repair builder."
+    },
+    "not_checked": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "What was not looked at, and why."
+    },
+    "new_checks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Proposed numbered acceptance checks (a number on a named shot, a test, or a named shot with listed contents)."
+    }
+  }
+}

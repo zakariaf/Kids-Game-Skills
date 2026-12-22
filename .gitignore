@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+._*
+
+# Editors
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Logs / scratch
+*.log
+node_modules/
+.build/
+
+# Compiled concept renderers (build with swiftc, keep only the source)
+gallery/concepts/*/render

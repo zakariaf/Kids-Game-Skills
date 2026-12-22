@@ -1,0 +1,26 @@
+{
+  "name": "kids-game",
+  "version": "1.0.0",
+  "description": "Agent skills for making beautiful, original children's games (ages 3-5 and 6-9): concept, child design rules, art direction, code-made art, shaders, motion, sound and voice, engine, and a multi-agent build with render-judge-fix loops. Method, not a look.",
+  "author": {
+    "name": "Zakaria Fatahi"
+  },
+  "homepage": "https://github.com/zakariaf/Kids-Game-Skills",
+  "repository": "https://github.com/zakariaf/Kids-Game-Skills",
+  "license": "MIT",
+  "keywords": [
+    "kids",
+    "children",
+    "game",
+    "game-design",
+    "art-direction",
+    "procedural-art",
+    "shaders",
+    "spritekit",
+    "animation",
+    "sound-design",
+    "multi-agent",
+    "skills"
+  ],
+  "skills": "./skills/"
+}

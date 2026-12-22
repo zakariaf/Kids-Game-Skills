@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "multi-agent-game-build/report.schema.json",
+  "title": "Result schemas for a multi-agent game build",
+  "description": "Pass one of these as the schema of every agent call. report: build streams, skeleton, integrator, join. fixReport: polish fix streams and repair builders. look: look agents. verdict: critics' structured form, hero gate, review and polish judges (severity rules are owned by render-judge-fix-loop). Every schema carries an honesty field: what was actually run, and what was not checked or not finished.",
+  "$defs": {
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "checks", "deviations", "unfinished", "images"],
+      "properties": {
+        "summary": { "type": "string" },
+        "checks": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "each check actually run and its real result, e.g. 'package tests: 72 passed, 0 failed'"
+        },
+        "deviations": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "every place the work differs from the design document, every signature decided, every line touched outside owned files, and why"
+        },
+        "unfinished": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "what still falls short and what was not checked, with the reason"
+        },
+        "images": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "paths of pictures, strips or films worth looking at"
+        }
+      }
+    },
+    "fixReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "fixed", "not_fixed", "checks", "images"],
+      "properties": {
+        "summary": { "type": "string" },
+        "fixed": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "each finding, what changed, and the evidence (test name or picture path)"
+        },
+        "not_fixed": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "findings not fixed or rejected as wrong, each with the reason or the evidence"
+        },
+        "checks": { "type": "array", "items": { "type": "string" } },
+        "images": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "pitch", "images", "palette", "techniques", "files", "weaknesses"],
+      "properties": {
+        "name": { "type": "string" },
+        "pitch": { "type": "string" },
+        "images": { "type": "array", "items": { "type": "string" }, "description": "final PNG paths, one per shot" },
+        "palette": { "type": "array", "items": { "type": "string" }, "description": "hex with role" },
+        "techniques": { "type": "string", "description": "how the look is drawn and lit, and its running cost" },
+        "files": { "type": "array", "items": { "type": "string" }, "description": "source files worth reusing" },
+        "weaknesses": { "type": "string", "minLength": 1, "description": "mandatory honest cons, with the shot where each shows" }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pass", "score", "problems", "good", "not_checked"],
+      "properties": {
+        "pass": { "type": "boolean", "description": "true only if there is no blocker and no visible problem" },
+        "score": { "type": "number", "minimum": 0, "maximum": 10 },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["severity", "what", "evidence", "fix", "file"],
+            "properties": {
+              "severity": { "type": "string", "enum": ["blocker", "visible", "polish"] },
+              "what": { "type": "string" },
+              "evidence": { "type": "string", "description": "picture path, frame number, measurement or file:line" },
+              "fix": { "type": "string", "description": "smallest fix, with exact numbers where possible" },
+              "file": { "type": "string" }
+            }
+          }
+        },
+        "good": { "type": "array", "items": { "type": "string" }, "description": "what must be kept" },
+        "not_checked": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/report" },
+    { "$ref": "#/$defs/fixReport" },
+    { "$ref": "#/$defs/look" },
+    { "$ref": "#/$defs/verdict" }
+  ]
+}

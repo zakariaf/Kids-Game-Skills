@@ -1,0 +1,50 @@
+{
+  "name": "kids-game-skills",
+  "owner": {
+    "name": "Zakaria Fatahi"
+  },
+  "metadata": {
+    "description": "Agent skills for making beautiful, original children's games with Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "kids-game",
+      "source": "./",
+      "description": "Agent skills for making beautiful, original children's games (ages 3-5 and 6-9): concept, child design rules, art direction, code-made art, shaders, motion, sound and voice, engine, and a multi-agent build with render-judge-fix loops. Method, not a look.",
+      "skills": [
+        "./skills/kids-game-start",
+        "./skills/child-game-concept",
+        "./skills/art-direction",
+        "./skills/game-design-doc",
+        "./skills/code-made-art",
+        "./skills/shaders-and-rendering",
+        "./skills/motion-and-character-life",
+        "./skills/sound-music-and-voice",
+        "./skills/game-engine-architecture",
+        "./skills/render-judge-fix-loop",
+        "./skills/multi-agent-game-build"
+      ],
+      "version": "1.0.0",
+      "author": {
+        "name": "Zakaria Fatahi"
+      },
+      "homepage": "https://github.com/zakariaf/Kids-Game-Skills",
+      "repository": "https://github.com/zakariaf/Kids-Game-Skills",
+      "license": "MIT",
+      "keywords": [
+        "kids",
+        "children",
+        "game",
+        "game-design",
+        "art-direction",
+        "procedural-art",
+        "shaders",
+        "spritekit",
+        "animation",
+        "sound-design",
+        "multi-agent",
+        "skills"
+      ]
+    }
+  ]
+}

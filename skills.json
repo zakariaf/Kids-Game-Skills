@@ -1,0 +1,107 @@
+{
+  "name": "Kids Game Agent Skills",
+  "repo": "zakariaf/Kids-Game-Skills",
+  "standard": "https://agentskills.io",
+  "count": 11,
+  "categories": [
+    {
+      "key": "start",
+      "label": "Start here"
+    },
+    {
+      "key": "design",
+      "label": "Concept and design"
+    },
+    {
+      "key": "craft",
+      "label": "Art, motion and sound"
+    },
+    {
+      "key": "engineering",
+      "label": "Engine and performance"
+    },
+    {
+      "key": "process",
+      "label": "Process and review"
+    }
+  ],
+  "skills": [
+    {
+      "name": "kids-game-start",
+      "description": "Routes a children's game project from idea to finished build: house rules, build order and which skill owns each step, for ages 3-5 and 6-9. Use when starting a kids' game, often in an empty folder, or unsure which game skill applies. Not for one craft step (its own skill).",
+      "category": "start",
+      "categoryLabel": "Start here",
+      "path": "skills/kids-game-start"
+    },
+    {
+      "name": "child-game-concept",
+      "description": "Shapes a kids' game concept and its age-band rules: learning goal, core verb, first-minutes script, touch constants, play without failure, novelty check against games already made. Use when pitching, choosing or tuning a game idea for ages 3-5 or 6-9. Not for the look (art-direction).",
+      "category": "design",
+      "categoryLabel": "Concept and design",
+      "path": "skills/child-game-concept"
+    },
+    {
+      "name": "art-direction",
+      "description": "Explores several distinct visual styles for a kids' game, scores them from rendered frames and writes the art bible (principle, ramps, palettes, light rig, planes, faces) with a registry of styles already used. Use when choosing or changing a game's look. Not for drawing code (code-made-art).",
+      "category": "design",
+      "categoryLabel": "Concept and design",
+      "path": "skills/art-direction"
+    },
+    {
+      "name": "game-design-doc",
+      "description": "Writes the one design document many agents build from: first minutes, child rules as constants, art bible, outcome tables, file contract with streams and gates, numbered acceptance checks, honest status. Use when planning a build or before parallel work. Not for the look (art-direction).",
+      "category": "design",
+      "categoryLabel": "Concept and design",
+      "path": "skills/game-design-doc"
+    },
+    {
+      "name": "code-made-art",
+      "description": "Draws game art in code at build time: seeded shapes, style filters, one material function, three-stop colour ramps, layered coloured shadows, planes, soft-focus twins, a manifest. Use when generating scenery, props, characters or textures. Not for runtime shaders (shaders-and-rendering).",
+      "category": "craft",
+      "categoryLabel": "Art, motion and sound",
+      "path": "skills/code-made-art"
+    },
+    {
+      "name": "shaders-and-rendering",
+      "description": "Builds runtime shading for a 2D kids' game, SpriteKit first with engine-agnostic rules: baked vs live split, ramp shaders, per-sprite attributes, warm-up, shader probes, overdraw, texture memory. Use when writing a shader or fixing a render glitch or GPU cost. Not for baked art (code-made-art).",
+      "category": "craft",
+      "categoryLabel": "Art, motion and sound",
+      "path": "skills/shaders-and-rendering"
+    },
+    {
+      "name": "motion-and-character-life",
+      "description": "Animates characters and scenes as pure timelines: beat tables, springs, one owner per body, acts over a breathing idle, faces from a pose, calm Reduce Motion variants, motion lints. Use when adding or fixing an animation, a reaction, a pop or a jump. Not for shader effects (shaders-and-rendering).",
+      "category": "craft",
+      "categoryLabel": "Art, motion and sound",
+      "path": "skills/motion-and-character-life"
+    },
+    {
+      "name": "sound-music-and-voice",
+      "description": "Makes game sound in code and checks it without ears: sound palette, synth recipes, seamless loops, loudness gates, blind AI listener, voice lines, haptics, mixing, a robust audio engine. Use when adding or fixing sound, music, voice or haptics. Not for animation (motion-and-character-life).",
+      "category": "craft",
+      "categoryLabel": "Art, motion and sound",
+      "path": "skills/sound-music-and-voice"
+    },
+    {
+      "name": "game-engine-architecture",
+      "description": "Structures a kids' game engine for testing: pure core, thin render layer, effects as data, layout from physical size, simulated-time play tests, imitated input, rotation, performance budgets, soak. Use when setting up, restructuring or testing game code. Not for shaders (shaders-and-rendering).",
+      "category": "engineering",
+      "categoryLabel": "Engine and performance",
+      "path": "skills/game-engine-architecture"
+    },
+    {
+      "name": "render-judge-fix-loop",
+      "description": "Reviews a game by rendering it: offscreen named shots at device sizes, contact-sheet strips, films with event logs, numeric checks, judge rubrics for art, child, motion, engineering and sound, severities, round caps. Use when reviewing looks, motion or feel. Not for a build (multi-agent-game-build).",
+      "category": "process",
+      "categoryLabel": "Process and review",
+      "path": "skills/render-judge-fix-loop"
+    },
+    {
+      "name": "multi-agent-game-build",
+      "description": "Orchestrates a game build with many agents: look explorers, creative director, critics, skeleton first, owned streams, hero gate, integrator, judge loops; Claude Code workflow scripts or none. Use when planning or running a multi-agent build. Not for one review (render-judge-fix-loop).",
+      "category": "process",
+      "categoryLabel": "Process and review",
+      "path": "skills/multi-agent-game-build"
+    }
+  ]
+}

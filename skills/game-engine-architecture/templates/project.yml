@@ -1,0 +1,111 @@
+# XcodeGen spec: the Xcode project is generated (`make gen`), never hand-edited, so agents can change it by text.
+# Template. Replace MyGame and com.example.mygame. Copy to the project root as project.yml.
+name: MyGame
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+packages:
+  Game:
+    path: Packages/Game
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+targets:
+  MyGame:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+          - Tests
+          - UITests
+          - Resources/Art
+          - Resources/Audio
+      # Folder references: generated art and sound are read by path (Art/<scene>/<shape>/..., Audio/...).
+      # They are produced by `make assets` from code, byte for byte, so they are never edited by hand.
+      - path: App/Resources/Art
+        type: folder
+        buildPhase: resources
+      - path: App/Resources/Audio
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: Game
+        product: GameCore
+      - package: Game
+        product: GameMotion
+      - package: Game
+        product: GameRender
+      - package: Game
+        product: GameWorld
+      - package: Game
+        product: Overlays
+      # GameSamples is deliberately absent: imitated input never ships.
+    info:
+      path: App/Info.plist          # written by xcodegen
+      properties:
+        CFBundleDisplayName: My Game
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIStatusBarHidden: true
+        # Support every orientation you can lay out; the layout tests prove each one.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.mygame
+        PRODUCT_NAME: MyGame
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        # Read from the environment when xcodegen runs; never written into the repo.
+        DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+  MyGameTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [App/Tests]
+    dependencies:
+      # The packages come with the app that hosts the tests; linking them again would duplicate every type.
+      - target: MyGame
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.mygame.tests
+  MyGameUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/UITests]
+    dependencies:
+      - target: MyGame
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.mygame.uitests
+schemes:
+  MyGame:
+    build:
+      targets:
+        MyGame: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [MyGameTests, MyGameUITests]
+    archive:
+      config: Release
