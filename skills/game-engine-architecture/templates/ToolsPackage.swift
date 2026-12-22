@@ -22,8 +22,8 @@ let package = Package(
         .executableTarget(name: "ArtBake", dependencies: [
             .product(name: "GameCore", package: "Game"),
         ], swiftSettings: v5),
-        // Synthesises every sound file named by the `Sound` and `Bed` enums. templates/WorldDelegate.swift puts them in
-        // the world module; keep the bake off the scene by moving the enums down to GameMotion and depending on that.
+        // Synthesises every sound file named by the `Sound` and `Bed` enums, which live in GameMotion
+        // (see templates/WorldDelegate.swift), so the bake never imports the scene.
         .executableTarget(name: "SoundBake", dependencies: [
             .product(name: "GameMotion", package: "Game"),
         ], swiftSettings: v5),

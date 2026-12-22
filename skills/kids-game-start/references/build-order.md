@@ -26,7 +26,7 @@ Steps 2 and 3 are one design phase; steps 5 to 8 are the build phase; step 9 is 
 - Inputs: the owner's request, the age band, the games-made registry.
 - Work: learning goal first, then one core verb a child understands in about 10 seconds with no words, then a world. Pitch at least six as a matrix of goals x verbs x worlds.
 - Artefact: the picked concept: learning goal, core verb, world, first-minutes script as a timed table (with sound and haptic columns), age-band constants table.
-- Gate: the owner picks; the concept differs from every games-made entry in core verb and in learning goal or world.
+- Gate: the owner picks; the concept differs from every Built entry of the merged games-made registry in core verb and in learning goal or world; a mockup or abandoned entry is reused only by name or with a stated difference.
 - Owner: `child-game-concept`.
 - For challenge games (anything with timing or danger), add a feel prototype: pure deterministic simulation and headless bots at three skill levels, so difficulty is measured, not guessed.
 - Common failure: a concept that is a toy for adults or needs reading. Cheap fix: abandon it. In the worked example a first concept was explored with a short workflow and dropped for a better audience fit; a few prototypes cost far less than building the wrong game.

@@ -12,12 +12,16 @@ YOU ARE A REVIEWER, round <n>. Do NOT edit project files; scratch only in <scrat
 Severity: blocker = crash, stuck player, lost work, or a broken picture at a named moment; visible = a parent or a
 designer would notice it; polish = only an expert would. pass = true only if there is no blocker and no visible problem.
 Verify each claim before you report it (render it, measure it, or read the code path); do not invent work.
+Read first: render-judge-fix-loop/references/judging-method.md and references/rubrics/<lens>.md; score from the
+anchors in verdict-and-severity.md. Set judge = <lens> and round = <n>.
 For each problem give: severity, what, evidence (picture path, frame number, file:line, measurement), fix (exact
 numbers where you can), file.
+For every earlier problem: list it in fixed_since_last with evidence, or repeat it with earlier = its quoted what
+text. Propose a numbered check per confirmed finding in new_checks.
 Earlier verdicts (so you can check what was really fixed): <history, truncated>
 Newest state: <join or repair report, truncated to ~14000 characters>
 ```
-Schema: the verdict in `templates/report.schema.json`.
+Schema: `render-judge-fix-loop/templates/verdict.schema.json` (owner).
 
 ## Lens texts (short forms; full rubrics in `render-judge-fix-loop`)
 

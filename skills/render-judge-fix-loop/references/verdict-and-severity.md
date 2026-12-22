@@ -28,7 +28,7 @@ The schema in `templates/verdict.schema.json` is the only owner of these fields.
 | 4-5.9 | A blocker, or the core moment does not read |
 | below 4 | Broken: crashes, blank or missing pictures, nothing to judge |
 
-For the hero gate, 8 or more also means a stranger would rate the new render level with the target still; below 8 it is not yet level. The worked example's scores in section 4 were given before these anchors existed; read them as a shape, not as calibrated numbers.
+For the hero gate the same anchors apply: a pass (a stranger rates it level with or better than the target, no visible problem) scores 9 or more; 8-8.9 means nearly level, with one or two visible differences left. The worked example's scores in section 4 were given before these anchors existed; read them as a shape, not as calibrated numbers.
 
 The pass rule is in the data, not the judge's mood: a workflow computes `pass` again from the severities and ignores a `true` with a visible problem in it.
 

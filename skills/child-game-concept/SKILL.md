@@ -35,7 +35,7 @@ A children's game is decided before it is drawn: what the child learns, the one 
 11. **Write the first minutes as a timed table** with what the child sees and sound and haptic columns, silence on purpose, one in-world hint, and a silent idle demonstration. See `references/first-minutes-script.md`.
     Why: pacing, silence and the first touch are where a concept succeeds or fails, and a table makes them buildable and checkable as a filmed strip.
 12. **Endings are designed scenes, not stops.** A session limit, if the game has one, is a ritual inside the world, with every tap still answered, and the way out is clear to a parent and dull to a child.
-    Why: a hard cut makes a child cry; a scene they watch (everyone yawns and falls asleep) ends play kindly.
+    Why: a hard cut makes a child cry; a scene they watch, in the game's own world (worked example: everyone yawns and falls asleep), ends play kindly.
 13. **Say what is proven.** Ages 3-5 rules here were built and judged in one shipped game; ages 6-9 rules are guidance not yet proven by a built game here. Carry that label into the design doc.
     Why: agents treat confident text as fact; honest status tells the next game which numbers to verify first.
 14. **Accessibility is a policy written at concept time:** a calm Reduce Motion variant for every big moment, colour never the only signal, a screen-reader surface for every child target. See `references/accessibility.md`.
@@ -74,7 +74,7 @@ A children's game is decided before it is drawn: what the child learns, the one 
 
 - Choosing the world or the look first and bolting a lesson on afterwards.
 - Six pitches that are one idea in six costumes (same verb, new animals).
-- Re-using a registry entry's verb with a new world ("draw something and it comes alive, but in space").
+- Re-using a Built entry's verb with a new world ("draw something and it comes alive, but in space").
 - Rules in prose only: "targets should be big", "respond quickly".
 - Hit areas sized in points without a physical minimum, checked on one device only.
 - A fail state, countdown, score or text prompt for ages 3-5; a lost creation for any age.

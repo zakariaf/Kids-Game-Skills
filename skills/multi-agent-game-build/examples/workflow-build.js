@@ -118,7 +118,7 @@ ${W}/hero-look from current sources so you judge the present state. Put the new 
 at both at full size and at crops of <details>. Also look at the variants. Pass only if a stranger would say the new
 one is as good as or better than the target. Severity: blocker, visible, polish (pass = no blocker, no visible).
 Read <skills>/render-judge-fix-loop/references/rubrics/hero-gate.md and judging-method.md first. Set judge =
-'hero-gate' and round = ${round}; score from the anchors in verdict-and-severity.md (8+ = level with the target). For
+'hero-gate' and round = ${round}; score from the anchors in verdict-and-severity.md (9+ = level with the target and no visible problem). For
 each earlier problem: fixed_since_last with evidence, or repeat it with earlier = its quoted 'what' text.
 Round ${round} of 4. Earlier verdicts: ${JSON.stringify(history).slice(0, 12000)}`,
       { label: `hero-judge-${round}`, phase: 'Hero gate', schema: VERDICT, ...ROLE.judge })

@@ -56,12 +56,16 @@ enum ChildRules {
     static let restStillCm: Double = 0.8
     static let restAfter: Double = 1.5          // seconds
     static let restEdgeCm: Double = 1.2
-    static let palmRadius: Double = 48          // points
+    static let palmControlRadius: Double = 45   // points
     static let slowTap: Double = 3.0            // seconds
     static let answerWithin: Double = 0.050     // seconds
     static let overlayIgnore: Double = 0.500    // seconds
-    static let groupWindow: Double = 0.9        // seconds
     static let voiceRepeatGap: Double = 20      // seconds
+    static let endingAnswerEvery: Double = 4.0  // seconds
+
+    // only when the verb makes marks or spawns things
+    static let palmRadius: Double = 48          // points
+    static let groupWindow: Double = 0.9        // seconds
 
     /// Physical rules become points per device, never device names.
     static func minTarget(pointsPerCm: Double) -> Double { minTargetCm * pointsPerCm }

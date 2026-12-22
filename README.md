@@ -146,7 +146,7 @@ third-party asset or voice provider for your audience. Agents decide the rest an
 ## Why every game comes out different
 
 - **Two registries.** `child-game-concept` keeps the games already made; `art-direction` keeps the
-  styles already shipped or explored. A new concept must differ in its core verb; a new look may not
+  styles already shipped or explored. A new concept must differ from every built game in its core verb, and in its goal or world; a new look may not
   repeat a shipped one and must state its difference from an explored one. Each registry ships as a
   seed in the skill and is extended in your own copy outside it (`~/.kids-game-skills/`), so your
   second game sees your first.

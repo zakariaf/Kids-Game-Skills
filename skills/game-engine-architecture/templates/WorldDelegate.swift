@@ -5,6 +5,9 @@
 // review tool implement it by RECORDING each call with its simulated time. The recording is the test oracle
 // and the review film's event log.
 //
+// Keep the `Sound` and `Bed` enums in GameMotion (a pure module), so the SoundBake tool can name every file
+// without importing the scene; the protocol itself stays in the world module.
+//
 // Rename the cases to your game. Keep every type here a plain value (enum or struct, Equatable, Sendable).
 
 import Foundation
