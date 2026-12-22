@@ -171,7 +171,7 @@ if [[ -f "$banned_file" ]]; then
     done < <(tracked)
   done < "$banned_file"
 else
-  echo "note: no banned-words file at $banned_file; banned-word check skipped"
+  banned_skipped="$banned_file"
 fi
 
 # 7. Skill shape ------------------------------------------------------------------
@@ -212,6 +212,9 @@ PY
 fi
 
 echo "Checked ${#folders[@]} skills."
+if [[ -n "${banned_skipped:-}" ]]; then
+  echo "SKIP [privacy] banned-word check not run: no file at $banned_skipped (create it, one word per line, before each push)"
+fi
 if (( problems == 0 )); then
   echo "RESULT: PASS"
 else

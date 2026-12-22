@@ -4,7 +4,8 @@ A sound palette is the small set of constraints every sound of one game obeys. I
 the first recipe, written into the design doc's sound section, and enforced in code so no sound can
 drift out of it. What transfers from game to game is the method ("pick constraints up front and enforce
 them"), not any one palette. A new game picks a palette that fits its own mood, look and age band, and
-should not reuse the palette of a game already made.
+should not reuse the palette of a game already made: check the Sound palette column of the merged games-made
+registry (`child-game-concept`) and differ from every Built entry in pitch set or instrument family.
 
 ## What a palette fixes
 
@@ -109,5 +110,6 @@ to watch for. Pick one, change it, or invent a new one; then record the choice.
 ## Recording the choice
 
 - In the design doc: the palette table, its reasons, and the loudness targets per sound in the sound table.
-- When the game ships, note its palette beside the game in the games-made registry kept by
-  `child-game-concept`, so the next game can choose a different one.
+- When the game ships, fill its Sound palette column (pitch set, instrument family) in the owner's games-made
+  registry kept by `child-game-concept`, so the next game can choose a different one: a new game differs from
+  every Built entry in pitch set or instrument family.

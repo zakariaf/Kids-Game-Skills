@@ -8,7 +8,7 @@ license: MIT
 
 A children's game is decided before it is drawn: what the child learns, the one thing their hands do, and what happens for every touch, written as numbers the code and tests share. Get these right and a beautiful look has something to serve; get them wrong and no art saves it.
 
-**Scope boundary.** This skill owns the concept (learning goal, core verb, world), the novelty check against games already made, the age-band rules as named constants, the first-minutes script, outcome tables, teaching without words, gentle endings, the accessibility policy and the grown-ups' area pattern. The look is `art-direction`; turning all of this into one build document is `game-design-doc`; beat-level animation and calm variants are `motion-and-character-life`; voice production is `sound-music-and-voice`; layout from physical size is `game-engine-architecture`. Business and infrastructure (payments, subscriptions, ads, accounts and login, online play, saving and syncing data, analytics, privacy and legal texts, store release) are out of scope here; use your own skill for them. Where one touches play, for example a parental gate in front of a purchase, mark the seam in the design and hand it over. Variety: every concept here is method, not a template. Scribble Friends appears as a worked example only; a new game must differ from it and from every other entry in `references/games-made.md`.
+**Scope boundary.** This skill owns the concept (learning goal, core verb, world), the novelty check against games already made, the age-band rules as named constants, the first-minutes script, outcome tables, teaching without words, gentle endings, the accessibility policy and the grown-ups' area pattern. The look is `art-direction`; turning all of this into one build document is `game-design-doc`; beat-level animation and calm variants are `motion-and-character-life`; voice production is `sound-music-and-voice`; layout from physical size is `game-engine-architecture`. Business and infrastructure (payments, subscriptions, ads, accounts and login, online play, saving and syncing data, analytics, privacy and legal texts, store release) are out of scope here; use your own skill for them. Where one touches play, for example a parental gate in front of a purchase, mark the seam in the design and hand it over. Variety: every concept here is method, not a template. Scribble Friends appears as a worked example only; a new game must differ from it and from every Built entry in the merged games-made registry (`references/games-made.md` plus the owner's own).
 
 ## Rules that must hold
 
@@ -17,10 +17,10 @@ A children's game is decided before it is drawn: what the child learns, the one 
 2. **One core verb a child understands in 10 seconds with no words.** Tap and drag for ages 3-5. If you need a sentence to explain it, it is not the verb.
    Why: a preschool child cannot read instructions and will not wait for them; the first ten seconds decide whether they play.
 3. **At least six pitches, then the owner picks.** Build a pitch matrix (learning goals x core verbs x worlds), write six or more pitches from it with the template, and present them. The owner chooses; the agent recommends.
-   Why: the first idea is rarely the best one for the audience. In the worked run the first idea (a one-thumb "hold to rise" game) was dropped after a cheap exploration for one that fit a three-year-old far better.
+   Why: the first idea is rarely the best one for the audience. In the worked run the first idea (a one-thumb "hold to rise" game) was dropped after a cheap exploration for one that fit the 3-5 band far better.
 4. **Abandon cheaply.** Explore a concept with throwaway prototypes before committing; stopping after an exploration is a success, not a waste.
    Why: a few hours of prototypes cost far less than building the wrong game for weeks.
-5. **Pass the novelty rule.** A new concept differs from every entry in `references/games-made.md` in its core verb AND in either its learning goal or its world. Record the check in the pitch.
+5. **Pass the novelty rule.** A new concept differs from every Built entry in the merged games-made registry (`references/games-made.md`, the seed, plus the owner's own registry outside the skill) in its core verb AND in either its learning goal or its world; a concept mockup or abandoned entry may be reused only when the owner asks for it by name or with a stated difference (`references/games-made.md`). Record the check in the pitch.
    Why: these skills exist to make many different games; a registry with a hard rule is the only thing that stops the second game being the first one recoloured.
 6. **Age-band rules live in ONE table of named constants**, and the code and tests read those names. No number in a rule exists only in prose.
    Why: "hit area at least 131 pt" in a document is a wish; `ChildRules.minTarget` used by layout and asserted over 14 screen sizes in both orientations is a guarantee. Use `templates/child-rules-table.md`.
@@ -43,7 +43,7 @@ A children's game is decided before it is drawn: what the child learns, the one 
 
 ## Workflow
 
-1. **Read the registry.** Open `references/games-made.md`. List the verbs, goals and worlds already used; they are off the table as a combination.
+1. **Read the registry.** Read `references/games-made.md` (the seed) merged with the owner's own registry outside the skill (`~/.kids-game-skills/games-made.md` by default, or the path the owner named; create it if missing). List the verbs, goals, worlds and sound palettes already used; those of Built entries are off the table as a combination.
 2. **Fix the age band and the device.** Pick 3-5 or 6-9 and the smallest screen you support. Open the matching reference: `references/ages-3-5.md` (proven) or `references/ages-6-9.md` (guidance).
 3. **Build the pitch matrix and write six or more pitches** with `templates/concept-pitch.md`, following `references/concept-method.md`. Each pitch carries its learning goal as a showable outcome, its core verb and the 10 s test, its world, why it suits the age band, its novelty check and its biggest risk. Vary the verbs across pitches; do not write six versions of one idea.
 4. **Self-critique as a child critic.** For each pitch ask what confuses, frustrates, bores, frightens or gets a small child stuck, and what happens to frantic tapping, a resting palm and two children at once. Drop or fix pitches that fail.
@@ -54,11 +54,12 @@ A children's game is decided before it is drawn: what the child learns, the one 
 9. **Write the first-minutes script and the ending scene** (`references/first-minutes-script.md`), and the lesson moments (`references/teaching-without-words.md`).
 10. **Write the accessibility policy** (`references/accessibility.md`): calm variant per big moment, non-colour signals, screen-reader labels and announcements.
 11. **Mark the seams.** Wherever play touches something out of scope (a purchase behind a parental gate, a sign-in, a save slot), write one neutral line: "Out of scope here; use your own skill for it."
-12. **Hand off.** Pass the chosen concept, rules table, outcome tables, scripts and policy to `art-direction` (the look serves the learning goal) and `game-design-doc` (Part A). When the game ships, add it to `references/games-made.md`.
+12. **Hand off.** Pass the chosen concept, rules table, outcome tables, scripts and policy to `art-direction` (the look serves the learning goal) and `game-design-doc` (Part A). When the game ships, add it to the owner's registry outside the skill (the seed in the skill can be overwritten by an update).
 
 ## Definition of done
 
-- [ ] Registry read; the chosen concept's novelty check is written and passes (verb differs from every entry AND goal or world differs).
+- [ ] Merged registry (seed plus the owner's own) read; the chosen concept's novelty check is written and passes (verb differs from every Built entry AND goal or world differs; mockup or abandoned entries only by name or with a stated difference).
+- [ ] When the game ships, it is added to the owner's registry outside the skill.
 - [ ] At least six pitches written from a pitch matrix, with more than one core verb among them; the owner's pick (or the recommendation used in their absence) is recorded with its reason.
 - [ ] The learning goal is a showable outcome; the core verb passes the 10 s, no-words test.
 - [ ] Unproven verbs were prototyped (feel prototype with bots, or adversarial input and a contact sheet) and the result is recorded.
@@ -97,7 +98,7 @@ A children's game is decided before it is drawn: what the child learns, the one 
 | `references/outcome-tables.md` | Priority-ordered outcomes, grouping window, busy states, overflow that goes somewhere kind | Step 8 |
 | `references/teaching-without-words.md` | Cause and effect at the moment it is named, one lesson at a time, voice rules | Step 9 |
 | `references/accessibility.md` | Calm variants, non-colour signals, screen reader, text size for grown-up screens | Step 10 |
-| `references/games-made.md` | Registry of games built or explored, novelty rule, how to add an entry | Step 1, step 12 |
+| `references/games-made.md` | Seed registry of games built or explored, the owner's own registry beside it, two-tier novelty rule, how to add an entry | Step 1, step 12 |
 | `templates/concept-pitch.md` | One pitch, with the 10 s test and the novelty check | Step 3 |
 | `templates/child-rules-table.md` | The constants table, with default values per band and a code sketch | Step 7 |
 

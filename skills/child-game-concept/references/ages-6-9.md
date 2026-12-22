@@ -39,4 +39,4 @@ Status: **guidance, not yet proven by a built game here.** No game for this band
 4. That a wrong move never costs more than a second of the child's time.
 5. That nothing built is lost across a retry, a rotation or leaving and coming back.
 
-When a game for this band is built and judged, change this file's status for each row that was proven, and add the game to `games-made.md`.
+When a game for this band is built and judged, change this file's status for each row that was proven, and add the game to the owner's games-made registry outside the skill (see `games-made.md`).

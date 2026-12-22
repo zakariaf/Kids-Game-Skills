@@ -22,7 +22,7 @@ Game art can be drawn entirely by code and still look hand-made, if the code is 
    Why: drawn in parallel, CoreGraphics in the worked example now and then took a wrong colour or dropped a strip of a soft shadow. Even serial, a few dozen bytes on the widest canvases differed by 1 to 3 levels between bakes. A test that demands identical bytes fails for nothing.
 4. **Every shape goes clean path -> style filter -> material function.** Props are compositions of clean primitives; the filter (hand-cut, ink wobble, crayon break, stencil, pixel snap, felt fuzz, stitch dashes) owns the edge; one material function owns the surface. Props never set a fill colour themselves.
    Why: the look then lives in two small functions. Changing it, or trying a second look, is an afternoon, not a rewrite of 40 prop functions.
-5. **Every size is in design units times `u` (pixels per unit), and the stage shape is an input.** Bake one art set per stage shape (wide, tall, pad), not one picture stretched; art functions read `stage.tall`, `stage.pad` to recompose (a sun moves to clear a card on a tall phone).
+5. **Every size is in design units times `u` (pixels per unit), and the stage shape is an input.** Bake one art set per stage shape (wide, tall, pad), not one picture stretched; art functions read `stage.tall`, `stage.pad` to recompose (a sun moves to clear a control on a tall phone).
    Why: a wobble of 2.2 px looks right on one size and like noise or nothing on another. Stretching one composition to 2.17:1 and 1:1.7 never works.
 6. **Crop every sprite to its ink box (alpha above 5) plus a 20 px margin, snapped to an 8 px grid; far, soft layers may ship at half resolution, opaque ones without alpha.**
    Why: engines shade the whole quad, empty pixels included, so uncropped sheets burn fill rate. The 8 px grid makes half and quarter copies whole, even sizes.
@@ -49,7 +49,7 @@ These serve lit, layered looks such as the worked example. Each names the altern
 ## Workflow
 
 1. **Read the art bible** from `art-direction`: principle, pigment stops, shadow rule, light rig, planes, faces, and which of them the look does not use. If there is none, stop and get one; do not invent a look here.
-2. **Prototype the look on a swatch.** Add the bible's recipe to `scripts/style_swatch.swift` and run `swiftc -O ${CLAUDE_SKILL_DIR}/scripts/style_swatch.swift -o style_swatch && ./style_swatch <style> swatch.png`. Open the PNG. Iterate filter and material until the swatch matches the bible. Use `./style_swatch all <folder>` to see the same content in every recipe side by side.
+2. **Prototype the look on a swatch.** Add the bible's recipe to `scripts/style_swatch.swift` and run `swiftc -O ${CLAUDE_SKILL_DIR}/scripts/style_swatch.swift -o style_swatch && ./style_swatch <style> swatch.png`. Open the PNG. Iterate filter and material until the swatch matches the bible. The bundled recipes (felt, linocut, crayon, pixel, stencil, neon) demonstrate the method and are not candidate looks by default; candidates come from `art-direction`'s axis grid. Use `./style_swatch all <folder>` to see the same content in every recipe side by side.
 3. **Set up the bake tool** as its own command-line target with `bake` and `look` subcommands: `references/bake-pipeline.md`. Start from `examples/Seeded.swift` and `examples/Manifest.swift`.
 4. **Write the style filter and the ONE material function** for the chosen look: `references/style-filters.md`, `references/material-function.md`, `examples/StyleFilters.swift`, `examples/Material.swift`.
 5. **Author the ramps** from the bible's table and check each on a swatch: `references/colour-ramps.md`, `examples/Ramps.swift`.
@@ -105,7 +105,7 @@ One example, not a template. Its bake tool drew each layer with CoreGraphics, th
 | `references/characters-from-parameters.md` | Body plans, face vocabulary with rare variation, pose struct, keeping faces legible | Making creatures or faces |
 | `examples/Seeded.swift` | SplitMix64 + FNV-1a seeds, tiling value noise, parallel box blur, tolerance compare | Starting the bake tool |
 | `examples/StyleFilters.swift` | Filter enum (hand-cut, ink wobble, crayon, stencil, pixel snap, felt fuzz), stitches, land, blob | Writing a filter |
-| `examples/Material.swift` | One material function with two unrelated recipes (felt, linocut) and the shared bitmap factory | Writing a material |
+| `examples/Material.swift` | One material function with two unrelated recipes (felt, linocut) and the shared bitmap factory; the recipes demonstrate the method, they are not candidate looks (candidates come from `art-direction`'s axis grid) | Writing a material |
 | `examples/Ramps.swift` | `Ramp3`, ramp blending, a draft-ramp helper, colour check against a retyped table | Authoring and testing ramps |
 | `examples/LayerBake.swift` | CPU layer-stack bake in linear light, plus the Metal kernel source for a GPU port | Lighting a stack |
 | `examples/SoftTwin.swift` | Soft twin, plane shadow, focus cross-fade timing | Planes and focus |

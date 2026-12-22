@@ -47,12 +47,13 @@ Scribble Friends, ages about 3. Labelled as one worked example, not a template: 
 
 If the game has a session limit or a natural end of day, it is a scene, not a stop.
 
-- **A ritual the child watches**: light changes, characters yawn one after another, gather, fall asleep; a voice says good night once. Worked example: a 14 s bedtime, gold to rose to night, characters leaning together so every face shows, breathing every 4.2 s.
-- **Finish what is running first**: wait for the painting fingers to lift and for any creation to finish; fold open overlays; complete a running journey.
-- **Every tap still gets a small answer while it waits and while they sleep**: a control squashes, the nearest character yawns or sighs, at most one every 4 s; nothing new starts. A gentle whispered line at most once ("Shh. They're sleeping.").
-- **No haptics, no new marks, calm sound.**
-- **The way back is for grown-ups**: an entrance clear to a parent and dull to a child, with a "wake up" key; or waking by itself after a long pause (worked example: 30 minutes).
-- **Waking is a scene too**: dawn, stretch, blink, controls rise.
-- Count only active play (a touch in the last 30 s; resting fingers do not count) and reset the count after a long break, so a child is not sent to bed after leaving the device on the table.
+- **A ritual the child watches, in this game's world**: something in the world settles down by itself over 10-20 s and the child watches rather than acts; a voice marks it once. Examples: the marbles roll home one by one into their tray and the lid closes; the garden closes its petals as the light goes; the pond freezes over and the fish settle under the ice. Every face or creation the child made stays visible while it happens.
+- **Finish what is running first**: wait for the child's fingers to lift and for any creation to finish; fold open overlays; complete any running move or journey.
+- **Every tap still gets one small answer while it waits and after it settles**: a control squashes, the nearest thing stirs, at most one answer every few seconds (`endingAnswerEvery`); nothing new starts. A quiet voice line at most once.
+- **No haptics, nothing new made, calm sound.**
+- **The way back is for grown-ups**: an entrance clear to a parent and dull to a child; or the world returning by itself after a long pause.
+- **The return from an ending is a scene too**: the world comes back the way it went (the tray opens, the petals open, the ice melts), and the controls come back last.
+- *Worked example (Scribble Friends, one game's choice, not a template):* a 14 s bedtime, gold to rose to night; characters yawn one after another, lean together so every face shows and fall asleep, breathing every 4.2 s; a voice says good night once; a tap makes the nearest character sigh, at most every 4 s, with one whispered "Shh. They're sleeping."; a "wake up" key in the grown-ups' area or waking by itself after 30 minutes; waking is dawn, stretch, blink, controls rise.
+- Count only active play (a touch in the last 30 s; resting fingers do not count) and reset the count after a long break, so the ending does not start just because the device was left on the table.
 
 Other endings follow the same shape: the end of a level (ages 6-9) is a short celebration with the creation shown, then a natural pause point, never a score screen with a fail state.

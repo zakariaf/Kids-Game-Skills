@@ -10,7 +10,7 @@ Checks are numbered once (1, 2, 3, ...) across the whole part, grouped under bol
 
 | Kind | Form | Example (generic) |
 |---|---|---|
-| Measured number | Quantity, threshold, how and where it is measured | "In the `harbour` shot at 2360 x 1640, mean HSV saturation of boat pixels is at least 0.25 higher than of scenery pixels, measured with a mask pass." |
+| Measured number | Quantity, threshold, how and where it is measured | "In the `harbour` shot at 2360 x 1640, the mean value (lightness) contrast between each boat's outline and the water around it is at least 3:1, measured with a mask pass." |
 | Contrast or colour fidelity | Ratio or percentage against named colours | "In the `night` shot, the better of body and rim of a purple character has a contrast ratio of at least 2.0 against each of the three background colours `#..`, `#..`, `#..`." / "Frame 5 of `mix_strip` shows the result colour within 6 % of the bible's ramp at the body mean." |
 | Named test | Test file or case and what it asserts | "`LayoutTests`: for 14 screen sizes in both orientations every child hit area is at least `ChildRules.minTarget` in both directions, none overlap, all inside the safe area." |
 | Named shot | Shot name, size, and the list of what must be visible | "`chooser` shot at all four sizes: three arches in world order, a character inside each, no text." |
@@ -43,7 +43,7 @@ A grep check enforces an architectural constraint the project chose. If an owner
 | Weak | Strong |
 |---|---|
 | The birth animation looks good | `birth_strip` (12 frames at the times in A4) shows, in order: ...; test: animator length of birth equals `BirthDirector.total` |
-| Characters stand out from the background | Mean saturation of character pixels at least 0.25 above scenery, measured with a mask pass, in the three place shots |
+| Characters stand out from the background | The focus measure the art bible chose, measured with a mask pass in every place shot: for example outline contrast of subject against its surround at least 3:1, or mean saturation of subject pixels at least 0.25 above scenery |
 | The game is responsive | Finger lift to first visible answer under 50 ms on the device; desktop timing recorded as a lower bound |
 | No crashes on rotation | A loop of 30 rounds of 6 rotations with the chooser open passes without a crash; vertex room warm-up holds at least twice the fullest frame (test) |
 | Sound is not too loud | Every effect under -6 dBFS peak; every bed passes the seam test; nothing louder than the bed plus 10 dB (A2) |

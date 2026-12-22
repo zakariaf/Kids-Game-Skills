@@ -59,17 +59,23 @@ const FIX_REPORT = {
     images: { type: 'array', items: { type: 'string' } },
   },
 }
+// Field for field the same as render-judge-fix-loop/templates/verdict.schema.json (the owner file; change it there first).
 const VERDICT = {
   type: 'object', additionalProperties: false,
-  required: ['pass', 'score', 'problems', 'good', 'not_checked'],
+  required: ['judge', 'round', 'pass', 'score', 'problems', 'good', 'not_checked'],
   properties: {
-    pass: { type: 'boolean' }, score: { type: 'number' },
+    judge: { type: 'string', enum: ['art', 'child', 'motion', 'engineer', 'hero-gate', 'sound'] },
+    round: { type: 'integer', minimum: 1 },
+    pass: { type: 'boolean' }, score: { type: 'number', minimum: 0, maximum: 10 },
     problems: { type: 'array', items: { type: 'object', additionalProperties: false,
       required: ['severity', 'what', 'evidence', 'fix', 'file'],
       properties: { severity: { type: 'string', enum: ['blocker', 'visible', 'polish'] },
-        what: { type: 'string' }, evidence: { type: 'string' }, fix: { type: 'string' }, file: { type: 'string' } } } },
+        what: { type: 'string' }, evidence: { type: 'string' }, fix: { type: 'string' }, file: { type: 'string' },
+        moment: { type: 'string' }, size: { type: 'string' }, earlier: { type: 'string' } } } },
+    fixed_since_last: { type: 'array', items: { type: 'string' } },
     good: { type: 'array', items: { type: 'string' } },
     not_checked: { type: 'array', items: { type: 'string' } },
+    new_checks: { type: 'array', items: { type: 'string' } },
   },
 }
 const build = (label, phaseName, task, role = ROLE.builder) =>
@@ -123,6 +129,13 @@ Do NOT edit project files; scratch in ${W}/judge-${k}-${round}/. ${t}
 Severity: blocker = crash, stuck player, lost work, broken picture at a named moment; visible = a parent or designer
 would notice it; polish = only an expert would. pass = true only if there is no blocker and no visible problem.
 Verify each claim before you report it; do not invent work.
+Read first: <skills>/render-judge-fix-loop/references/judging-method.md and references/rubrics/${k}.md (your rubric),
+and verdict-and-severity.md for the score anchors. Set judge = '${k}' and round = ${round} in your verdict.
+For every earlier problem of your lens say whether it is really fixed: list it in fixed_since_last with evidence, or
+repeat it with earlier = its quoted 'what' text. Propose a numbered check for each confirmed finding in new_checks.
+Earlier verdicts of your lens: ${round === 1
+  ? `the review gate's ${k} verdict, if there was one, in ${REVIEW} (extract it with jq)`
+  : JSON.stringify(rounds.flatMap(r => r.filter(j => j.k === k).map(j => j.v))).slice(0, 12000)}
 Newest state: ${JSON.stringify(st).slice(0, 14000)}`,
   { label: `judge-${k}-${round}`, phase: 'Judge', schema: VERDICT, ...ROLE.judge }).then(v => ({ k, v }))))
 

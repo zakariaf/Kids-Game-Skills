@@ -10,19 +10,19 @@ Use these as the defaults of the child rules table (`templates/child-rules-table
 |---|---|---|
 | Input vocabulary | Tap and drag only. No long press, double tap, swipe menus, pinch, tilt or shake with meaning. Tilt may move light or depth a little and nothing else | These are the gestures a three-year-old already does on purpose. Anything else is found by accident or never |
 | Minimum hit area | At least 2 cm each way on the tightest screen supported. In the worked example: 131 pt, which is 20.1 mm on the smallest phone (a 5.4-inch phone at about 65.1 pt/cm, the densest screen in its matrix). Drawn size may be smaller; hit area never is | Small fingers are imprecise and press with the pad, not the tip. A target sized in points alone shrinks on dense small screens |
-| Physical size | Compute points per cm per device (iOS reports no physical size; tell devices apart by native short side in pixels: about 64 pt/cm on phones and small tablets, 52 on large tablets) | Every physical rule (target, brush, tap slop) must mean the same centimetres on every screen |
+| Physical size | Compute points per cm per device (iOS reports no physical size; tell devices apart by native short side in pixels: about 64 pt/cm on phones and small tablets, 52 on large tablets) | Every physical rule (target, tool size, tap slop) must mean the same centimetres on every screen |
 | Fingers | Up to 5 act at once, counted over all tools together; more are ignored. A cancelled touch counts as a lift | Children use several fingers and two children share one tablet; an unbounded count lets a whole hand flood the game |
-| Palm | A touch with a contact radius over 48 pt leaves no mark until it travels two brush radii; a touch wider than 45 pt never activates a control | A palm on the glass is not an intent |
-| Resting finger | A touch that moves less than 0.8 cm for 1.5 s while another finger is down, or within 1.2 cm of the screen edge, becomes a rest: its mark fades in 300 ms, it frees its finger slot, it holds nothing back and does nothing on lift (on a top control only after 3 s, so a slow press still works). A lone still finger in the middle of the screen is not a rest | Children hold the device with a thumb on the glass. Without this rule, a resting thumb blocked births and the session end in the worked example's design until a critic caught it |
+| Palm | A touch with a contact radius over 48 pt makes nothing (no mark, no placed piece) until it travels two tool radii (worked example: brush radius); a touch wider than 45 pt never activates a control | A palm on the glass is not an intent |
+| Resting finger | A touch that moves less than 0.8 cm for 1.5 s while another finger is down, or within 1.2 cm of the screen edge, becomes a rest: anything it started drawing fades in 300 ms, it frees its finger slot, it holds nothing back and does nothing on lift (on a top control only after 3 s, so a slow press still works). A lone still finger in the middle of the screen is not a rest | Children hold the device with a thumb on the glass. Without this rule, a resting thumb blocked births and the session end in the worked example's design until a critic caught it |
 | Tap | Path under 0.8 cm. On controls and in overlays: starts and ends inside the same hit area within 3 s, however much it smears; a palm never counts | Small hands press and hold, and smear while doing it |
 | Answer time | The lift always answers within 50 ms (a gleam, a squash, a sound) | Anything slower reads as "nothing happened", and the child taps again |
 | Never blocks touch | New touches are accepted during every animation, transition and overlay entrance | A child does not wait for an animation to finish |
 | Overlay haste | An overlay answers only to touches that began at least 500 ms after it opened | Otherwise a double tap opens and closes it, or falls through to what is behind |
-| Grouping window | Marks of the same kind made within a short window and near each other join into one result (worked example: 0.9 s and one brush radius; results start at least 0.4 s apart, at most two at once) | Dabs, dots and second strokes should build one thing, not a crowd; frantic tapping should not flood the screen |
+| Grouping window (when the verb makes marks or spawns things) | Marks of the same kind made within a short window and near each other join into one result (worked example: 0.9 s and one tool radius, there a brush radius; results start at least 0.4 s apart, at most two at once) | Dabs, dots and second strokes should build one thing, not a crowd; frantic tapping should not flood the screen |
 | Failure | None. No fail state, score, timer, lives, lock or anything to read | A child who fails or cannot read leaves. The game rewards doing, not doing right |
-| Text | None in the child's world. A tiny engraved label by the grown-ups' entrance is the only exception | Pre-readers |
+| Text | None in the child's world. At most one small label by the grown-ups' entrance, in the world's material, is the only exception | Pre-readers |
 | Voice | Names things at the moment they are shown. Never instructs, praises, asks or reminds; nothing is ever said because the child did nothing. A name already spoken in the last 20 s is not repeated on a plain tap; a lesson result is always spoken. Voice never overlaps: one plays, at most one waits | See `teaching-without-words.md` |
-| Sound ceiling | Nothing louder than the music bed plus 10 dB. Apart from the bed, no sound starts without a touch except in the opening, the ending scene and waking | Loud surprises frighten; unasked sounds annoy the adults in the room |
+| Sound ceiling | Nothing louder than the music bed plus 10 dB. Apart from the bed, no sound starts without a touch except in the opening, the ending scene and the return from it | Loud surprises frighten; unasked sounds annoy the adults in the room |
 | Idle demonstration | After 8 s with no touch, a character shows the verb in the world, silently, at most every 20 s | A hint that is play, not a prompt |
 | Orientation | Both orientations. A rotation counts as every finger lifting; nothing the child made is lost and the scene never shows a bare page | Children turn the device constantly; rotation was the source of many bugs found only by judges |
 | System edges | Defer system gestures on all edges; hide status bar and home indicator. Some tablet multi-finger system gestures cannot be turned off by an app: tell parents about the platform's single-app mode (Guided Access on iOS) in the grown-ups' area | Edge swipes eject a child from the game |
@@ -33,7 +33,7 @@ Use these as the defaults of the child rules table (`templates/child-rules-table
 
 All of these were tested as pure logic (a finger state machine as a plain struct with began, moved, ended and tick; no UI framework needed):
 
-- Palm over the radius limit waits until it travels two brush radii.
+- Palm over the radius limit waits until it travels two tool radii.
 - Resting hand at the edge and beside another finger becomes a rest and frees its slot; a lone still finger mid-screen does not.
 - A sixth finger is ignored even if it starts on another control.
 - Cancelled touches end exactly like lifts.
@@ -52,7 +52,7 @@ Pattern: **the way out is clear to a parent and dull to a child.**
 - A small, quiet entrance (worked example: a dull engraved keyhole, deliberately smaller than child targets, in a top safe corner, away from every child target) that a child has no reason to tap twice.
 - A gate a pre-reader cannot pass by chance and that does not become a toy (worked example: three random digits written as words, nine keys, 1 in 729 by random tapping, three misses lock the entrance for 30 s). Build its keys from the world's material, not stock system controls.
 - It fades while the gate or the area is open so nothing half covers it.
-- Behind it: settings that belong to grown-ups (sound levels, language, session length, a "wake up" key if there is an ending scene), and plain help such as single-app mode.
+- Behind it: settings that belong to grown-ups (sound levels, language, session length, a way back from the ending scene if there is one), and plain help such as single-app mode.
 - Make it part of the world's material, not a system screen dropped on top.
 
 What the gate guards beyond play settings (purchases, external links, accounts, data and privacy texts) is out of scope here; use your own skill for it. Where your design puts one of these behind the gate, mark the seam in the design document with that line.

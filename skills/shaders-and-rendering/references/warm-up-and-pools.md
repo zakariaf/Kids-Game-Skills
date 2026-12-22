@@ -16,8 +16,8 @@ From the worked example's code comment, condensed: SpriteKit keeps every shader 
 
 - The mesh: a 2 x 2 sprite with an `SKWarpGeometryGrid` of 40 x 40 and `subdivisionLevels = 1`. The destination positions are the source positions times 0.9, because SpriteKit skips a grid that moves nothing.
 - What counts (measured on macOS by watching the buffers): a plain sprite takes one place; a warped sprite one place per grid cell, whatever its subdivision, though a single warp needs all its subdivided cells at once.
-- The worked example's numbers: 40 x 40 = 1,600 places; the fullest frame seen took about 770 (about 2,820 counting subdivided cells and parts that do not show). The room cost about 16 MB on the Mac.
-- **Rule: room at least twice the fullest frame**, both ways of counting.
+- The worked example's numbers: 40 x 40 at subdivision 1 = 1,600 places counted by cells, or 6,400 counted fine (each cell split into 4); the fullest frame seen took about 770 by cells and about 2,820 fine (counting subdivided cells and parts that do not show). The room cost about 16 MB on the Mac.
+- **Rule: room at least twice the fullest frame**, both ways of counting: `most.cells * 2 <= grid * grid` and `most.fine * 2 <= (grid * grid) << (2 * subdivision)` (`WarmUp.room` gives both). 770 x 2 <= 1,600 and 2,820 x 2 <= 6,400 in the worked example.
 
 The room belongs to each shader instance. That is why the warm-up list must hold these very instances, not copies, and why a shader created later has none.
 
@@ -64,7 +64,7 @@ Render the ramp shader on a flat normal map under two different light directions
 
 Needs the game's simulated-time harness (game-engine-architecture):
 
-- **Fullest frame.** On every screen shape, play the moments that put the most vertices on screen: the biggest crowd all animating, every overlay open, a page turn, a transition, a device turn in the middle of one. Count places every frame (`WarmUp.places(in:)`: cells as SpriteKit counts today, and fine cells as it might if subdivision counted). Expect `most * 2 <= room` both ways, and print where the peak happened.
+- **Fullest frame.** On every screen shape, play the moments that put the most vertices on screen: the biggest crowd all animating, every overlay open, a page turn, a transition, a device turn in the middle of one. Count places every frame (`WarmUp.places(in:)`: cells as SpriteKit counts today, and fine cells as it might if subdivision counted). Expect `most.cells * 2 <= WarmUp.room.cells` and `most.fine * 2 <= WarmUp.room.fine`, and print where the peak happened.
 - **Nothing cold.** Walk the node tree every 0.1 s through the opening, every transition (with a device turn) and every overlay. Any sprite whose shader is not in `allShaders` fails the test, listing the shader's attribute names so you can find it.
 
 ## Device-only checks

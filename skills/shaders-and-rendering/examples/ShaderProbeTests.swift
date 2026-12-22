@@ -145,9 +145,9 @@ import Testing
                 most = (max(most.cells, q.cells), max(most.fine, q.fine))
             }
         }
-        let room = WarmUp.grid * WarmUp.grid
-        #expect(most.cells * 2 <= room, "\(most.cells) of \(room) places, at \(at)")
-        #expect(most.fine * 2 <= room << (2 * WarmUp.subdivision), "\(most.fine) of \(room << (2 * WarmUp.subdivision)), at \(at)")
+        let room = WarmUp.room
+        #expect(most.cells * 2 <= room.cells, "\(most.cells) of \(room.cells) places, at \(at)")
+        #expect(most.fine * 2 <= room.fine, "\(most.fine) of \(room.fine) fine places, at \(at)")
     }
 
     /// Any sprite that draws with a shader the warm-up never saw is a hitch and a crash waiting to happen.

@@ -192,10 +192,11 @@ Scribble Friends happened to be free and offline. That was its choice, not a rul
 ├── AGENTS.md                # cross-agent entry file (intent → skill map)
 ├── skills/
 │   └── <skill-name>/
-│       ├── SKILL.md         # frontmatter (name + description) + the playbook
+│       ├── SKILL.md         # frontmatter (name, description, license) + the playbook
 │       ├── references/      # on-demand deep dives
 │       ├── examples/        # complete code samples
 │       ├── templates/       # files to copy into a new game
+│       ├── prompts/         # agent prompt kit (multi-agent-game-build)
 │       └── scripts/         # runnable checks and tools
 ├── gallery/                 # the worked example and the concept mockups
 ├── scripts/validate.sh      # repository checks

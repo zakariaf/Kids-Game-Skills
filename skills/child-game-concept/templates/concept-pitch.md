@@ -27,10 +27,10 @@ Copy once per pitch. Write at least six, with at least four different core verbs
 ## Why it suits this age band
 <Two or three lines, against the rules in ages-3-5.md or ages-6-9.md.>
 
-## Novelty check (games-made.md)
+## Novelty check (merged games-made registry: the seed in games-made.md plus the owner's own)
 | Entry | Same verb? | Same goal? | Same world? | Passes? |
 |---|---|---|---|---|
-| <game> | yes/no | yes/no | yes/no | verb differs AND (goal or world differs) |
+| <game> (Built / mockup / abandoned) | yes/no | yes/no | yes/no | Built: verb differs AND (goal or world differs). Mockup or abandoned: same rule, or asked for by name, or a stated difference |
 
 ## Biggest risk and how to test it cheaply
 <The one thing most likely to sink it, and the prototype that would tell in hours: adversarial input and a contact sheet, or a feel prototype with bots.>

@@ -70,7 +70,7 @@ A concept is a bet. Make the bet cheap:
 - **Skill or challenge games** (mostly ages 6-9): build a feel prototype. Simulation as pure deterministic functions on a fixed time step and seed; headless bots at three skill levels with delayed and noisy reactions; run many seeds; measure run length, unfair losses (no reachable path) and the difficulty curve; prove every generated level passable; tune until the novice bot gets meaningfully far and the expert does not play forever.
 - **Look**: do not settle the look here. Several distinct looks are explored in `art-direction` once the concept is chosen.
 
-Abandoning is a valid result. In the worked run, the first concept (a one-thumb "hold to rise" lantern game, with three art directions and a feel prototype under way) was stopped when a concept that fit a three-year-old far better came up. Nothing was lost but a few hours; building the wrong game would have cost weeks. Record an abandoned concept in `games-made.md` so its verb stays visible.
+Abandoning is a valid result. In the worked run, the first concept (a one-thumb "hold to rise" lantern game, with three art directions and a feel prototype under way) was stopped when a concept that fit the 3-5 band far better came up. Nothing was lost but a few hours; building the wrong game would have cost weeks. Record an abandoned concept in the owner's games-made registry (outside the skill; see `games-made.md`) so its verb stays visible.
 
 ## 6. Worked example: how Scribble Friends' concept was formed
 

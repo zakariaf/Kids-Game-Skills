@@ -2,7 +2,7 @@
 
 This is one real run, written down so you can calibrate time, cost and expectations. It is a worked example, not a template: its looks, stream names and numbers belong to that game. Your game explores its own looks (the cut-paper pop-up look it chose is now in the styles-used registry of `art-direction`) and gets its own stream table.
 
-The game: a native iPhone and iPad drawing toy for a three-year-old (SpriteKit, Swift 6). A child scribbles with paint; the scribble comes alive as a creature; painting over it in another colour mixes colours and a voice names the result. Three places (meadow, lagoon, night sky), a place chooser, a book of saved creations, bedtime. That game's own choices included being free, offline and without accounts; those were its choices, not rules of this process. Its store and release stages were run separately and are out of scope here.
+The game: a native iPhone and iPad drawing toy for ages 3-5 (tuned for about age 3) (SpriteKit, Swift 6). A child scribbles with paint; the scribble comes alive as a creature; painting over it in another colour mixes colours and a voice names the result. Three places (meadow, lagoon, night sky), a place chooser, a book of saved creations, bedtime. That game's own choices included being free, offline and without accounts; those were its choices, not rules of this process. Its store and release stages were run separately and are out of scope here.
 
 ## Timeline
 

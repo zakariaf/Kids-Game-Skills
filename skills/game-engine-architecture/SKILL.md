@@ -56,7 +56,7 @@ A children's game is played by someone who presses with a palm, scribbles for a 
 
 ## Workflow
 
-1. **Scaffold from the empty folder** with `templates/Package.swift`, `templates/project.yml` (XcodeGen; the project file is generated) and `templates/Makefile` (`gen`, `assets`, `check`, serial release `test`, `soak`, `frames`). Copy `scripts/check_layers.sh` into the project's `scripts/` and adjust its rules to your module names. Read `references/layering.md`.
+1. **Scaffold from the empty folder** with `templates/Package.swift` (the game, Swift 6), `templates/ToolsPackage.swift` (copy to `Tools/Package.swift`: the Mac-only bake and review tools, Swift 5 mode for hand-shared buffers, reason in the file), `templates/project.yml` (XcodeGen; the project file is generated) and `templates/Makefile` (`gen`, `assets`, `check`, serial release `test`, `soak`, `frames`). Copy `scripts/check_layers.sh` into the project's `scripts/` and adjust its rules to your module names. Read `references/layering.md`.
 2. **Define the shared vocabulary and the sink** from `templates/WorldDelegate.swift` before any parallel work: sound, bed, voice, haptic, event enums; the recording sink. See `references/effects-as-data.md`.
 3. **Write layout and its matrix test first** (`examples/Layout.swift`, `examples/LayoutTests.swift`, `references/layout-from-physical-size.md`), with the target floor from the concept's rules table.
 4. **Add the placement solver** if players put many things into one space (`examples/Seating.swift`, `references/placement-solver.md`).
@@ -120,6 +120,7 @@ A SpriteKit painting toy for about age 3 on iPad and iPhone, Swift 6 with comple
 | `references/soak-and-lifetimes.md` | Lifetime table, live counts, headless soak loop, device soak gate | Loading resources; before review rounds |
 | `references/crash-classes.md` | Crash and hang classes found, guards, proofs, integration checklist | Integration; after any crash |
 | `templates/Package.swift` | Layered SwiftPM package (Swift 6) | Scaffolding |
+| `templates/ToolsPackage.swift` | Mac-only `Tools/` package: ArtBake, SoundBake, Frames on the game package; language-mode choice explained | Scaffolding |
 | `templates/project.yml` | XcodeGen spec for the app, unit and UI tests | Scaffolding |
 | `templates/Makefile` | gen, assets, check, serial release test, soak, frames | Scaffolding |
 | `templates/WorldDelegate.swift` | Vocabulary enums, the sink protocol, a recording sink with `events.txt` output | Before parallel work starts |

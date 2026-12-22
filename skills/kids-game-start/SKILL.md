@@ -43,7 +43,7 @@ A beautiful children's game is not one clever idea; it is a chain of small artef
 
 1. **Read the request and state assumptions.** In one short message, say what you will assume unless told otherwise, then proceed (do not wait for an answer unless one of the three owner decisions is needed). Default assumptions:
    - Platform: iPadOS and iOS, iPad first, both orientations.
-   - Engine: SpriteKit with Swift packages (Swift 6 language mode for the game, a separate tools package for build-time bakes and the review renderer). If another engine is wanted (Godot, Unity, web), say so now: the method holds, the code examples are SpriteKit-first and `shaders-and-rendering` has an engine mapping.
+   - Engine: SpriteKit with Swift packages (Swift 6 language mode for the game, a separate Mac-only tools package for build-time bakes and the review renderer, built in Swift 5 mode because the bakes share buffers between threads by hand; `game-engine-architecture/templates/ToolsPackage.swift`). If another engine is wanted (Godot, Unity, web), say so now: the method holds, the code examples are SpriteKit-first and `shaders-and-rendering` has an engine mapping.
    - Age band: ask if not given; 3-5 is the proven band, 6-9 is guidance.
    - Business and infrastructure: out of scope here; the owner's own skills handle them.
 2. **Check tools** (`references/new-project-checklist.md` step 2): Xcode with a Swift 6 toolchain; `ffmpeg` (films for motion review, audio decoding); optional XcodeGen (generate the project instead of hand-editing it); optional audio-capable model for the blind-listener protocol; optional voice provider (its terms are an owner decision). Report anything missing and what it blocks.

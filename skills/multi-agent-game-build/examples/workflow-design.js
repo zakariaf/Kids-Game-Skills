@@ -3,7 +3,7 @@
 // Pattern taken from the worked example's design run; every product detail here is a placeholder.
 // Fill PRODUCT, DECISIONS and LOOKS before running. LOOKS come from the art-direction skill (style catalogue,
 // axis grid, styles-used registry): at least three, each differing from the others and from the registry on
-// at least three of the five style axes. The three below are placeholders only.
+// at least three of the five style axes. The script refuses to run while any placeholder is left.
 
 export const meta = {
   name: 'game-design',
@@ -54,10 +54,12 @@ const LOOK = {
 // ---- look directions: PLACEHOLDERS, replace with your own art-direction picks -------------------------------
 const AVOID = `<paste the styles-used registry's avoid list with signature elements>`
 const LOOKS = [
-  ['felt', 'Felt and stitch: soft wool felt shapes with blanket-stitch edges and fibre fuzz, flat diffuse window light, rounded chunky shapes, a muted base with saturated thread accents, flat frontal camera.'],
-  ['lino', 'Three-ink linocut: carved gouge marks, hard registration offsets, high-contrast noon light, angular shapes, a limited three-colour palette, side-on stage camera.'],
-  ['neon', 'Light-lines at night: glowing strokes on deep blue, bloom and soft trails, light emitted by the subjects themselves, thin continuous lines, dark ground with luminous accents, slow drifting camera.'],
+  ['<key>', '<two sentences: medium, light, shape, palette strategy, camera>'],
+  ['<key>', '<two sentences: medium, light, shape, palette strategy, camera>'],
+  ['<key>', '<two sentences: medium, light, shape, palette strategy, camera>'],
 ]
+if (LOOKS.length < 3 || [AVOID, ...LOOKS.flat()].some(s => s.includes('<')))
+  throw new Error('Fill AVOID and at least three LOOKS from art-direction (axis grid, styles-used registry) before running')
 const SHOTS = `(1) <main place>, tablet landscape 2360x1640, with subjects made from the standard inputs; (2) <second place>,
 tablet landscape; (3) <hardest place>, phone portrait 1206x2622; (4) <main place>, phone portrait; (5) close-up of one
 subject: face, limbs, material; (6) <the learning moment>; (7) <chooser or menu>. Standard inputs: <generated list,

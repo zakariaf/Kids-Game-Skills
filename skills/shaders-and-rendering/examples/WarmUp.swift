@@ -15,9 +15,10 @@
 //    instances made later (outside a pool) have none.
 //
 // Measured on macOS in the worked example by watching the buffers: a sprite takes one place, a warp one per grid cell
-// (whatever its subdivision, though a single warp needs all its subdivided cells at once). A 40 x 40 grid gave 1,600
-// places; the fullest frame seen took about 770 (2,820 counting subdivided cells and parts that do not show). The room
-// cost about 16 MB. Rule: room at least twice the fullest frame, proven by a test (ShaderProbeTests.swift).
+// (whatever its subdivision, though a single warp needs all its subdivided cells at once). A 40 x 40 grid at subdivision 1
+// gave 1,600 places by cells, 6,400 counted fine; the fullest frame seen took about 770 by cells and 2,820 fine (counting
+// subdivided cells and parts that do not show). The room cost about 16 MB. Rule: room at least twice the fullest frame,
+// both ways (`room`), proven by a test (ShaderProbeTests.swift).
 //
 // Device-only caveat: these counts were watched on a Mac. Check the fullest-frame test on a device build too.
 
@@ -27,6 +28,8 @@ import SpriteKit
     /// Grid size of the warm mesh. Room = grid * grid places. Raise it when the fullest-frame test fails.
     static let grid = 40
     static let subdivision = 1
+    /// Places the warm mesh makes, counted by cells and fine (each cell split 4^subdivision ways), as `places(in:)` counts.
+    static var room: (cells: Int, fine: Int) { (grid * grid, (grid * grid) << (2 * subdivision)) }
     /// Frames the page stays still. Three gave every shader its first draw in the worked example.
     static let stillFrames = 3
 

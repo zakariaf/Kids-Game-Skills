@@ -15,7 +15,7 @@
       "type": "boolean",
       "description": "True only if no problem has severity blocker or visible."
     },
-    "score": { "type": "number", "minimum": 0, "maximum": 10 },
+    "score": { "type": "number", "minimum": 0, "maximum": 10, "description": "Read against the anchor table in references/verdict-and-severity.md section 1." },
     "problems": {
       "type": "array",
       "description": "Ranked, most severe first. Each claim verified before it is listed.",
@@ -38,7 +38,7 @@
           "file": { "type": "string", "description": "Source file (repo-relative) the fix belongs in, or 'unknown'." },
           "moment": { "type": "string", "description": "Named shot, strip or film moment." },
           "size": { "type": "string", "description": "Device size name, or 'all'." },
-          "earlier": { "type": "string", "description": "Id or short text of the earlier finding this repeats, if any." }
+          "earlier": { "type": "string", "description": "The quoted `what` text of the earlier finding this repeats or reopens, if any (problems carry no id; the `what` text is the key)." }
         }
       }
     },

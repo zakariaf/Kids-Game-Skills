@@ -12,7 +12,7 @@ Every touch result is decided by a table, read top to bottom, first match wins, 
 
 Rules:
 - **Priority order is stated**, and the order is a design decision with a reason (a tap on a character is a dance before it is a dot of paint).
-- **Conditions use the rules table's constants** (tap slop, hit-area padding, brush radius) in centimetres converted per device, never raw points.
+- **Conditions use the rules table's constants** (tap slop, hit-area padding, tool radius) in centimetres converted per device, never raw points.
 - **Hit areas are generous**: outline plus padding, with a floor (worked example: outline + 0.5 cm, never under 2 x 2 cm).
 - **"Each" not "the"**: if a mark can affect several things, the table says what happens to each one.
 - **A "nothing lost" row**: when a mark would only have a small effect but is clearly a real creation, both happen. Worked example: "the friend is tickled and the drawing is born as well, so no drawing is ever lost".
@@ -36,8 +36,8 @@ Two supporting rules made the table work with real toddler input:
 
 ## 3. The grouping window
 
-Toddler scribbling arrives as dabs, dots and second strokes. Decide how they group:
-- A finished mark stays open for a short window (worked example: 0.9 s). Any mark of the same kind that touches it or comes within one brush radius joins it and restarts the window when its finger lifts. Near misses are bridged.
+When the verb makes marks or spawns things, small hands produce them as dabs, dots and second tries (worked example: toddler scribbling). Decide how they group:
+- A finished mark stays open for a short window (worked example: 0.9 s). Any mark of the same kind that touches it or comes within one tool radius (worked example: brush radius) joins it and restarts the window when its finger lifts. Near misses are bridged.
 - Results start at least a minimum gap apart (0.4 s) and at most a small number run at once (2); others wait their turn visibly.
 - Effects shared by several results are one shared level, not re-triggered (worked example: the world's "hush" during a birth).
 

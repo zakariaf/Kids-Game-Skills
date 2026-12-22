@@ -75,6 +75,8 @@ func smoothstep(_ a: Float, _ b: Float, _ x: Float) -> Float {
 }
 
 /// Rows of pure maths in parallel. Never call CoreGraphics drawing from inside `body`.
+/// Tools build in Swift 5 mode (game-engine-architecture/templates/ToolsPackage.swift). For Swift 6, make `body`
+/// `@Sendable` and wrap the captured buffer pointers in an `@unchecked Sendable` struct.
 func parallelRows(_ n: Int, _ body: (Int) -> Void) {
     DispatchQueue.concurrentPerform(iterations: n, execute: body)
 }

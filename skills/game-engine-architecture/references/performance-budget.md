@@ -20,6 +20,8 @@ A table per processor, every row a system, plus slack. Worked example (60 fps, t
 | | | Slack | 1.5 |
 | **Total** | **6.0** | **Total** | **9.0** |
 
+6.0 + 9.0 = 15 ms of the 16.7 ms frame at 60 fps; the rest is system and compositor headroom.
+
 Why split: a single "16 ms" target hides which stream is over. Each builder owns a row; slack is not a row anybody owns.
 
 ## 3. Caps in computable units
@@ -30,7 +32,7 @@ Every cap is a number the scene computes itself, so tests and the review tool re
 - **Draw calls** (120), **nodes** (400), **particles** (60 at the top tier).
 - **Texture memory** follows from overdraw when art is decoded at screen pixels times render scale: 110 MB per scene on the largest tablet, 220 MB during a transition (two scenes), app peak 400 MB. A memory model computed from the asset manifest (width x height x 4 per sheet) lets a test check the cap before decoding anything.
 - **Loading:** first frame under 1.5 s; a tap that starts a transition to camera movement under 1.2 s; something alive on screen while waiting.
-- **Off-main work:** generating a character took 35 ms off the main thread; a generator change may cost at most +4 ms on the reference machine, enforced by a test over 312 generated inputs.
+- **Off-main work:** character generation budgeted at 35 ms off the main thread on the target tablet (a budget, not measured on a device); a generator change may cost at most +4 ms against the Mac baseline, enforced by a test over 312 generated inputs.
 - **Size:** art about 70 MB, audio about 30 MB, app under 130 MB (worked example).
 
 A test samples overdraw every frame through overlays, transitions and a turn, and reports where the peak happened ("peak 6.4 at turn during journey").

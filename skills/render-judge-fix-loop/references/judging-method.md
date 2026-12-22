@@ -13,9 +13,10 @@ Verify each claim before you report it: in the code, in the pixels, or with a fr
 Severity: blocker = crash, hang, a stuck child, a child's creation lost, a broken picture at a named moment;
 visible = a parent or a designer would notice it; polish = only an expert would.
 pass = true only if there is no blocker and no visible problem.
+score = 0-10 from the anchor table in verdict-and-severity.md section 1 (9-10 polish only, 8-8.9 one or two visible, 6-7.9 several visible or one in the core moment, 4-5.9 a blocker or the core moment does not read, below 4 broken).
 For each problem give: severity, what, evidence (file names of images, frame numbers, measured numbers, file:line), the fix, the file.
 List what is good (so repairs keep it) and what you did not check, with why.
-Earlier verdicts are attached: say for each earlier problem whether it is really fixed.
+Earlier verdicts are attached: say for each earlier problem whether it is really fixed (list it in fixed_since_last, or repeat it with earlier = its quoted what text).
 ```
 
 Adapt `<scratch>`; keep the rest. The phrase "do not invent work" matters: a judge asked for problems will otherwise find some.

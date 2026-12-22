@@ -15,7 +15,7 @@ How to build the tool that turns art code into pictures. Pattern proven by the w
  `look`: composite the baked files as the game would, print overdraw
 ```
 
-Keep the tool in its own target (for Swift, its own package or executable target under a `Tools/` folder; the layout itself is owned by `game-engine-architecture`). It must not import game code: the manifest struct is written twice on purpose, and a test in the game decodes a real baked manifest to prove they agree.
+Keep the tool in its own target (for Swift, its own package or executable target under a `Tools/` folder; the layout itself is owned by `game-engine-architecture`). It must not import the scene or render modules; pure core types (seeded randomness, shapes, the cast's data) are fine, as in `game-engine-architecture/templates/ToolsPackage.swift`. The manifest struct is still written twice on purpose, and a test in the game decodes a real baked manifest to prove they agree.
 
 ## Subcommands
 

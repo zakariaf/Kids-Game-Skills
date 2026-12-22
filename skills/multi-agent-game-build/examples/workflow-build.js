@@ -57,17 +57,23 @@ const REPORT = {
     images: { type: 'array', items: { type: 'string' } },
   },
 }
+// Field for field the same as render-judge-fix-loop/templates/verdict.schema.json (the owner file; change it there first).
 const VERDICT = {
   type: 'object', additionalProperties: false,
-  required: ['pass', 'score', 'problems', 'good', 'not_checked'],
+  required: ['judge', 'round', 'pass', 'score', 'problems', 'good', 'not_checked'],
   properties: {
-    pass: { type: 'boolean' }, score: { type: 'number' },
+    judge: { type: 'string', enum: ['art', 'child', 'motion', 'engineer', 'hero-gate', 'sound'] },
+    round: { type: 'integer', minimum: 1 },
+    pass: { type: 'boolean' }, score: { type: 'number', minimum: 0, maximum: 10 },
     problems: { type: 'array', items: { type: 'object', additionalProperties: false,
       required: ['severity', 'what', 'evidence', 'fix', 'file'],
       properties: { severity: { type: 'string', enum: ['blocker', 'visible', 'polish'] },
-        what: { type: 'string' }, evidence: { type: 'string' }, fix: { type: 'string' }, file: { type: 'string' } } } },
+        what: { type: 'string' }, evidence: { type: 'string' }, fix: { type: 'string' }, file: { type: 'string' },
+        moment: { type: 'string' }, size: { type: 'string' }, earlier: { type: 'string' } } } },
+    fixed_since_last: { type: 'array', items: { type: 'string' } },
     good: { type: 'array', items: { type: 'string' } },
     not_checked: { type: 'array', items: { type: 'string' } },
+    new_checks: { type: 'array', items: { type: 'string' } },
   },
 }
 const build = (label, phaseName, task, role = ROLE.builder) =>
@@ -111,6 +117,9 @@ scratch only in ${W}/hero-judge-${round}/. Render or find fresh frames of ${HERO
 ${W}/hero-look from current sources so you judge the present state. Put the new close-up beside ${REF}/close.png and look
 at both at full size and at crops of <details>. Also look at the variants. Pass only if a stranger would say the new
 one is as good as or better than the target. Severity: blocker, visible, polish (pass = no blocker, no visible).
+Read <skills>/render-judge-fix-loop/references/rubrics/hero-gate.md and judging-method.md first. Set judge =
+'hero-gate' and round = ${round}; score from the anchors in verdict-and-severity.md (8+ = level with the target). For
+each earlier problem: fixed_since_last with evidence, or repeat it with earlier = its quoted 'what' text.
 Round ${round} of 4. Earlier verdicts: ${JSON.stringify(history).slice(0, 12000)}`,
       { label: `hero-judge-${round}`, phase: 'Hero gate', schema: VERDICT, ...ROLE.judge })
     if (!verdict) break
@@ -172,6 +181,8 @@ const gate = await parallel(reviewers.map(([k, t]) => () => agent(`${COMMON}\n\n
 files; scratch only in ${W}/review-${k}/. ${t}
 Severity: blocker = crash, stuck player, lost work, broken picture at a named moment; visible = a parent or designer
 would notice; polish = only an expert would. pass = no blocker and no visible problem. Verify each claim first.
+Read <skills>/render-judge-fix-loop/references/judging-method.md and references/rubrics/${k}.md first. Set judge =
+'${k}' and round = 1; score from the anchors in verdict-and-severity.md; propose numbered checks in new_checks.
 The integrator reported: ${JSON.stringify(integration).slice(0, 12000)}`,
   { label: `review-${k}`, phase: 'Integrate', schema: VERDICT, ...ROLE.judge })))
 log(`Review: ${reviewers.map(([k], i) => `${k} ${gate[i] ? `${gate[i].score} ${gate[i].pass ? 'pass' : 'fail'}` : 'no result'}`).join(', ')}`)

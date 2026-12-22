@@ -9,11 +9,26 @@ Every judge returns one object (schema: `templates/verdict.schema.json`):
 | `judge` | Lens: `art`, `child`, `motion`, `engineer`, `hero-gate`, `sound` |
 | `round` | Round number, 1-based |
 | `pass` | `true` only if no problem has severity `blocker` or `visible` |
-| `score` | 0-10, the judge's overall view; for the trajectory, not the gate |
-| `problems[]` | `severity`, `what`, `evidence`, `fix`, `file` (and optional `moment`, `size`, `earlier` = id of the earlier problem it repeats) |
+| `score` | 0-10, read against the anchor table below; for the trajectory, not the gate |
+| `problems[]` | `severity`, `what`, `evidence`, `fix`, `file` (and optional `moment`, `size`, `earlier` = the quoted `what` text of the earlier problem it repeats or reopens; problems carry no id, the `what` text is the key) |
 | `fixed_since_last[]` | Earlier problems confirmed fixed, with evidence |
 | `good[]` | What works and must be kept |
 | `not_checked[]` | What was not looked at, and why |
+| `new_checks[]` | Proposed numbered acceptance checks (section 5) |
+
+The schema in `templates/verdict.schema.json` is the only owner of these fields. Workflow scripts and other skills copy it field for field and name this file; change it here first.
+
+**Score anchors.** Give the score from the severities you found, so that two judges and two rounds can be compared:
+
+| Score | Meaning |
+|---|---|
+| 9-10 | No blocker and no visible problem; polish only |
+| 8-8.9 | One or two visible problems, no blocker |
+| 6-7.9 | Several visible problems, or one that touches the core moment |
+| 4-5.9 | A blocker, or the core moment does not read |
+| below 4 | Broken: crashes, blank or missing pictures, nothing to judge |
+
+For the hero gate, 8 or more also means a stranger would rate the new render level with the target still; below 8 it is not yet level. The worked example's scores in section 4 were given before these anchors existed; read them as a shape, not as calibrated numbers.
 
 The pass rule is in the data, not the judge's mood: a workflow computes `pass` again from the severities and ignores a `true` with a visible problem in it.
 

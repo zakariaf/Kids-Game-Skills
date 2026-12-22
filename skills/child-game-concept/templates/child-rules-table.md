@@ -4,6 +4,8 @@ Copy into the design document (Part A, see `game-design-doc`). One row per rule.
 
 Status: `proven` = built and judged in a shipped game (the ages 3-5 values come from the Scribble Friends worked example); `guidance` = not yet proven by a built game; `changed` = differs from the default, with the reason in the Why column.
 
+**Every game**
+
 | Rule | Constant | Ages 3-5 default | Ages 6-9 starting point | This game | Status | Why |
 |---|---|---|---|---|---|---|
 | Gestures with meaning | `gestures` | tap, drag | tap, drag, plus named extras taught in the world | | | |
@@ -12,29 +14,34 @@ Status: `proven` = built and judged in a shipped game (the ages 3-5 values come 
 | Points per cm | `pointsPerCm(device)` | lookup by native short side (about 64 phones and small tablets, 52 large tablets) | same | | | |
 | Fingers acting at once | `maxFingers` | 5, over all tools; more ignored | 5 | | | |
 | Cancelled touch | `cancelIsLift` | true | true | | | |
-| Palm radius (no mark) | `palmRadius` | 48 pt, until it travels 2 brush radii | same | | | |
 | Palm radius (no control) | `palmControlRadius` | 45 pt | same | | | |
 | Rest: still distance | `restStillCm` | 0.8 cm | same | | | |
 | Rest: time | `restAfter` | 1.5 s (3 s on a top control) | same | | | |
 | Rest: edge band | `restEdgeCm` | 1.2 cm | same | | | |
-| Rest: mark fades | `restFade` | 0.3 s | same | | | |
 | Tap slop | `tapSlopCm` | 0.8 cm | same | | | |
 | Slow tap on controls | `slowTap` | 3 s | 3 s | | | |
 | Lift answers within | `answerWithin` | 50 ms | 50 ms | | | |
 | Overlay haste | `overlayIgnore` | 500 ms | 500 ms | | | |
-| Grouping window | `groupWindow` | 0.9 s, within one brush radius | per verb | | | |
-| Results apart / at once | `resultGap`, `maxConcurrent` | 0.4 s, 2 | per verb | | | |
 | Failure | `hasFailState` | false; no score, timer, lives, lock, text | light goals; soft instant retry; creations never lost | | | |
-| Text in the child's world | `childText` | none (one small engraved label by the grown-ups' entrance) | short words, always with voice | | | |
+| Text in the child's world | `childText` | none (at most one small label by the grown-ups' entrance, in the world's material) | short words, always with voice | | | |
 | Voice repeat gap | `voiceRepeatGap` | 20 s | 20 s | | | |
 | Voice queue | `voiceQueue` | one plays, at most one waits | same | | | |
 | Loudest sound | `maxAboveBed` | bed + 10 dB | bed + 10 dB | | | |
-| Unasked sounds | `unaskedSounds` | only opening, ending, waking | same, plus level start | | | |
+| Unasked sounds | `unaskedSounds` | only opening, ending, the return from an ending | same, plus level start | | | |
 | Idle demonstration | `idleAfter`, `idleEvery` | 8 s, 20 s, silent | per game | | | |
 | Session limit (optional, set by a grown-up) | `sessionDefault`, `activeWindow`, `idleReset` | 15 min (5/10/15/off), touch in last 30 s, reset after 30 min | 10-20 min, natural break points | | | |
-| Answer during an ending | `sighEvery` | one small answer per 4 s at most | same | | | |
+| Answer during an ending | `endingAnswerEvery` | one small answer per 4 s at most | same | | | |
 | Orientation | `orientations` | both; rotation = every finger lifts | both | | | |
 | Calm variants | `calmVariants` | one per big moment | same | | | |
+
+**When the verb makes marks or spawns things** (drawing, painting, planting, placing many pieces). Skip these rows if it does not. "Tool radius" is the radius of whatever the finger draws or places with.
+
+| Rule | Constant | Ages 3-5 default | Ages 6-9 starting point | This game | Status | Why |
+|---|---|---|---|---|---|---|
+| Palm radius (no mark) | `palmRadius` | 48 pt, until it travels 2 tool radii (worked example: brush radius) | same | | | |
+| Rest: mark fades | `restFade` | 0.3 s | same | | | |
+| Grouping window | `groupWindow` | 0.9 s, within one tool radius (worked example: brush radius) | per verb | | | |
+| Results apart / at once | `resultGap`, `maxConcurrent` | 0.4 s, 2 (worked example: births) | per verb | | | |
 
 ## Code sketch
 

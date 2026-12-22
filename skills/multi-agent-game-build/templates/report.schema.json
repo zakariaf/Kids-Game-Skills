@@ -67,10 +67,13 @@
       }
     },
     "verdict": {
+      "description": "Field for field the same as render-judge-fix-loop/templates/verdict.schema.json, which owns it (field descriptions live there); change it there first, then copy here.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["pass", "score", "problems", "good", "not_checked"],
+      "required": ["judge", "round", "pass", "score", "problems", "good", "not_checked"],
       "properties": {
+        "judge": { "type": "string", "enum": ["art", "child", "motion", "engineer", "hero-gate", "sound"] },
+        "round": { "type": "integer", "minimum": 1 },
         "pass": { "type": "boolean", "description": "true only if there is no blocker and no visible problem" },
         "score": { "type": "number", "minimum": 0, "maximum": 10 },
         "problems": {
@@ -82,14 +85,19 @@
             "properties": {
               "severity": { "type": "string", "enum": ["blocker", "visible", "polish"] },
               "what": { "type": "string" },
-              "evidence": { "type": "string", "description": "picture path, frame number, measurement or file:line" },
-              "fix": { "type": "string", "description": "smallest fix, with exact numbers where possible" },
-              "file": { "type": "string" }
+              "evidence": { "type": "string" },
+              "fix": { "type": "string" },
+              "file": { "type": "string" },
+              "moment": { "type": "string" },
+              "size": { "type": "string" },
+              "earlier": { "type": "string" }
             }
           }
         },
-        "good": { "type": "array", "items": { "type": "string" }, "description": "what must be kept" },
-        "not_checked": { "type": "array", "items": { "type": "string" } }
+        "fixed_since_last": { "type": "array", "items": { "type": "string" } },
+        "good": { "type": "array", "items": { "type": "string" } },
+        "not_checked": { "type": "array", "items": { "type": "string" } },
+        "new_checks": { "type": "array", "items": { "type": "string" } }
       }
     }
   },
