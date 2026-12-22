@@ -3,9 +3,9 @@
 // from gradient noise at native resolution, transparent glazes composited subtractively
 // (paper * pigment^density), wobbly wet edges with a darker dried rim, granulation that depends on the
 // pigment (heavy in ultramarine and violet, almost none in yellow) and settles in drifts, dry-brush
-// sparkle of bare paper inside the washes, wet-in-wet blooms and cauliflower back-runs, soft lifts
-// (clouds and the sun's halo are blotted out of the wet sky, never cut round), an unpainted paper
-// border, and a sepia/indigo pen line that swells, tapers, lifts off and sits a little off the colour,
+// sparkle of bare paper inside the washes, wet-in-wet blooms and cauliflower back-runs, reserved paper
+// (clouds are bare sheet with a hard tide line on top and a soft, bloomed underside; the sun sits in a
+// lemon bleed with a dry edge), a torn, unpainted paper border with fibres, and a sepia/indigo pen line that swells, tapers, lifts off and sits a little off the colour,
 // used loosely across the whole scene. One key light from the upper left.
 //
 // Build:  swiftc -O render.swift -o render
@@ -508,26 +508,64 @@ final class Painter {
         }}}}
     }
 
-    /// The painting stops short of the sheet's edge: a loose, irregular border of bare paper,
-    /// with the pigment pooled darker where the wash dried against it.
+    /// The painting stops short of the sheet's edge: an irregular border of bare paper. The edge is calm in some
+    /// stretches and ragged in others, now and then torn back in a big bay; a few paper fibres carried pigment out
+    /// past it, and the wash pooled darker, unevenly, where it dried against the dry paper.
     func paperBorder(seed: Int32) {
         let w = self.w, h = self.h, Sd = S
         let R0 = 260 * Sd
+        let reach = 170 * Sd
+        func th(_ x: Double, _ y: Double) -> Double {
+            let low = fbm(x / (210 * Sd), y / (210 * Sd), seed, 3)
+            let bay = smooth(0.66, 0.86, fbm(x / (620 * Sd) + 3.1, y / (620 * Sd) - 1.7, seed &+ 9, 2))
+            let rough = smooth(0.35, 0.72, fbm(x / (320 * Sd), y / (320 * Sd), seed &+ 5, 2))
+            let mid = fbm(x / (48 * Sd), y / (48 * Sd), seed &+ 7, 2) - 0.5
+            let hi = fbm(x / (13 * Sd), y / (13 * Sd), seed &+ 3, 2) - 0.5
+            return (14 + 28 * smooth(0.25, 0.8, low) + 58 * bay + (3 + 24 * rough) * mid + (1 + 9 * rough) * hi) * Sd
+        }
+        func dist(_ x: Double, _ y: Double) -> Double {
+            let ex = min(x, Double(w - 1) - x), ey = min(y, Double(h - 1) - y)
+            if ex < R0 && ey < R0 { return R0 - hypot(R0 - ex, R0 - ey) }
+            return min(ex, ey)
+        }
+        // fibres: short curling hairs that start inside the wash and run out across the bare edge
+        let fib = mask(0, 0, w, h) { c in
+            for i in 0..<18 {
+                let u = hash2(Int32(i), 1, seed), side = Int(hash2(Int32(i), 2, seed) * 4) % 4
+                let len = (18 + 30 * hash2(Int32(i), 3, seed)) * Sd
+                var px: Double, py: Double, nx: Double, ny: Double
+                switch side {
+                case 0: px = Double(w) * (0.15 + 0.7 * u); py = 0; nx = 0; ny = 1
+                case 1: px = Double(w - 1); py = Double(h) * (0.15 + 0.7 * u); nx = -1; ny = 0
+                case 2: px = Double(w) * (0.15 + 0.7 * u); py = Double(h - 1); nx = 0; ny = -1
+                default: px = 0; py = Double(h) * (0.15 + 0.7 * u); nx = 1; ny = 0
+                }
+                let t0 = th(px + nx * 40 * Sd, py + ny * 40 * Sd)
+                let a = P(CGFloat(px + nx * (t0 + 5 * Sd)), CGFloat(py + ny * (t0 + 5 * Sd)))
+                let bend = (hash2(Int32(i), 4, seed) - 0.5) * 2 * len * 0.7
+                let tx = -ny, ty = nx
+                let m = P(CGFloat(px + nx * (t0 - len * 0.4) + tx * bend * 0.6), CGFloat(py + ny * (t0 - len * 0.4) + ty * bend * 0.6))
+                let e = P(CGFloat(px + nx * (t0 - len) + tx * bend), CGFloat(py + ny * (t0 - len) + ty * bend))
+                c.addPath(brush(cubic(a, m, m, e, 16), CGFloat(1.6 * Sd), t0: 0.05, t1: 0.7, minW: 0.2, seed: Int32(i), vary: 0.5))
+            }
+            c.fillPath()
+        }
         R.withUnsafeMutableBufferPointer { Rp in G.withUnsafeMutableBufferPointer { Gp in B.withUnsafeMutableBufferPointer { Bp in
             DispatchQueue.concurrentPerform(iterations: h) { y in
                 for x in 0..<w {
                     let ex = Double(min(x, w - 1 - x)), ey = Double(min(y, h - 1 - y))
-                    if ex > 120 * Sd && ey > 120 * Sd && (ex > R0 || ey > R0) { continue }
-                    var d = min(ex, ey)
-                    if ex < R0 && ey < R0 { d = R0 - hypot(R0 - ex, R0 - ey) }
-                    let n = fbm(Double(x) / (240 * Sd), Double(y) / (240 * Sd), seed, 3)
-                    let n2 = fbm(Double(x) / (22 * Sd), Double(y) / (22 * Sd), seed &+ 3, 2)
-                    let th = (12 + 48 * smooth(0.3, 0.8, n) + 6 * (n2 - 0.5)) * Sd
-                    let t = smooth(th - 1.2, th + 1.2, d)
+                    if ex > reach && ey > reach && (ex > R0 || ey > R0) { continue }
+                    let xd = Double(x), yd = Double(y)
+                    let d = dist(xd, yd)
+                    let tk = th(xd, yd)
+                    var t = smooth(tk - 1.2, tk + 1.2, d)
                     let i = y * w + x
                     if t >= 1 {
-                        let rt = (d - th) / (5 * Sd)
-                        let rim = Float(0.45 * exp(-rt * rt))
+                        // the tide line: pooled pigment right at the edge, its strength wandering along the edge, and a
+                        // broader, fainter darkening just inside it
+                        let rt = (d - tk) / (4 * Sd), rt2 = (d - tk) / (16 * Sd)
+                        let pool = 0.45 + 0.75 * fbm(xd / (80 * Sd), yd / (80 * Sd), seed &+ 11, 2)
+                        let rim = Float(0.85 * pool * exp(-rt * rt) + 0.22 * exp(-rt2 * rt2))
                         if rim > 0.01 {
                             Rp[i] *= pow(Rp[i] / Float(PAPER.r), rim)
                             Gp[i] *= pow(Gp[i] / Float(PAPER.g), rim)
@@ -535,6 +573,7 @@ final class Painter {
                         }
                         continue
                     }
+                    t = max(t, 0.8 * Double(fib[i]))
                     let k = Float(t)
                     Rp[i] = Float(PAPER.r) + (Rp[i] - Float(PAPER.r)) * k
                     Gp[i] = Float(PAPER.g) + (Gp[i] - Float(PAPER.g)) * k
@@ -635,58 +674,71 @@ func paintSky(_ p: Painter, _ L: Layout) {
     }
     // 2. one graded blue wash over the whole sky, wet: ultramarine at the top, cerulean lower, fading to nothing
     //    at the horizon; a few back-runs. Nothing is masked out, so nothing has a cut edge.
+    //    The wet front is never level: it sags and climbs across the sheet, and where wetter water crept back into
+    //    the drying blue it left cauliflower back-runs with hard, darker rims.
+    let Wd = Double(W), sd0 = Double(s)
     p.wash(CGRect(x: 0, y: 0, width: W, height: H * 0.72),
-           Wash(pig: CERULEAN, density: 0.56, edge: 1.0, edgeR: 7, soft: 0, wobble: 7, wobbleScale: 34,
-                gran: 0.12, bloom: 0.3, bloomScale: 700, backrun: 0.1, backrunScale: 900, shade: 0, seed: 7, sparkle: 0.2,
-                densityFn: { _, y in
-                    let t = 1 - smooth(0, Hd * 0.58, y)
-                    return (0.10 + 0.85 * t * t) * (1 - smooth(Hd * 0.5, Hd * 0.66, y))
+           Wash(pig: CERULEAN, density: 0.62, edge: 1.0, edgeR: 7, soft: 0, wobble: 7, wobbleScale: 34,
+                gran: 0.7, bloom: 0.5, bloomScale: 380 * sd0, backrun: 0.6, backrunScale: 300 * sd0, shade: 0, seed: 7, sparkle: 0.2,
+                densityFn: { x, y in
+                    let yw = y + (fbm(x / (420 * sd0), y / (300 * sd0), 8, 3) - 0.5) * Hd * 0.2
+                    let t = 1 - smooth(0, Hd * 0.58, yw)
+                    return (0.10 + 0.85 * t * t) * (1 - smooth(Hd * 0.46, Hd * 0.64, yw))
                 },
-                pigFn: { _, y in ULTRA.mix(CERULEAN, smooth(Hd * 0.02, Hd * 0.42, y)) })) { c in
+                pigFn: { x, y in ULTRA.mix(CERULEAN, smooth(Hd * 0.02, Hd * 0.42, y + (fbm(x / 500, y / 500, 9, 2) - 0.5) * Hd * 0.25)) })) { c in
         c.fill(CGRect(x: 0, y: 0, width: W, height: H * 0.72))
     }
-    // 3. clouds: lifted out of the wet blue with a damp tissue. Soft, uneven edges, a little blue left in them,
-    //    a cool grey dropped wet into their bellies only. No outline, no shadow under them.
+    // 2b. ultramarine dropped into the wet blue in a few places: it pools and granulates heavily where it settled,
+    //     with soft wet-in-wet margins and a back-run or two of its own
+    p.wash(CGRect(x: 0, y: 0, width: W, height: H * 0.5),
+           Wash(pig: ULTRA, pig2: RGB(0.60, 0.58, 0.88), mixScale: 260, density: 0.42, edge: 0, wobble: 0, gran: 1.4, bloom: 0.3, bloomScale: 120,
+                backrun: 0.7, backrunScale: 170 * sd0, shade: 0, seed: 15, sparkle: 0.25,
+                densityFn: { x, y in
+                    let pz = smooth(0.48, 0.74, fbm(x / (300 * sd0), y / (210 * sd0), 16, 3))
+                    return pz * (1 - smooth(Hd * 0.04, Hd * 0.36, y)) * (0.7 + 0.3 * x / Wd)
+                })) { c in c.fill(CGRect(x: 0, y: 0, width: W, height: H * 0.5)) }
+    // 3. clouds: reserved paper. The brush went round them, so they are the bare sheet; the blue dried against their
+    //    tops in a hard, darker tide line, and their undersides were touched wet so the edge melts there. A faint
+    //    grey-violet was dropped into each belly and bloomed.
     for (i, (cc, k)) in L.clouds.enumerated() {
         let r = cloudR * k
         let sd = 40 + Int32(i)
-        let cxd = Double(cc.x), cyd = Double(cc.y), rd = Double(r)
-        p.lift(cloudPath(cc, r * 0.92, seed: sd), 0.95, soft: Int(r * 0.16),
-               fn: { x, y in 0.62 + 0.38 * smooth(0.3, 0.62, fbm(x / (rd * 0.5), y / (rd * 0.5), sd &+ 5, 3)) })
-        p.lift(cloudPath(P(cc.x - 0.1 * r, cc.y - 0.12 * r), r * 0.7, seed: sd), 0.6, soft: Int(r * 0.12))
-        p.washPath(cloudPath(P(cc.x + 0.05 * r, cc.y + 0.02 * r), r * 0.8, seed: sd),
-                   Wash(pig: SHADOW, pig2: RGB(0.92, 0.86, 0.90), mixScale: 60, density: 0.42, edge: 0.3, edgeR: 5, soft: Double(r) * 0.14,
-                        wobble: 6, wobbleScale: 22, gran: 0.6, bloom: 0.4, bloomScale: 40, backrun: 0.4, backrunScale: rd * 0.6, shade: 0,
+        let cyd = Double(cc.y), rd = Double(r)
+        let shape = cloudPath(cc, r * 0.92, seed: sd)
+        p.lift(shape, 1.0, soft: 1, fn: { _, y in 1 - smooth(cyd + 0.1 * rd, cyd + 0.6 * rd, y) })
+        p.lift(shape, 1.0, soft: max(2, Int(r * 0.2)), fn: { _, y in smooth(cyd - 0.1 * rd, cyd + 0.35 * rd, y) })
+        // the tide line: blue that pooled where the wash met the dry paper, only along the top
+        for (wdt, dn) in [(CGFloat(16), 0.16), (CGFloat(6), 0.34)] {
+            p.wash(shape.boundingBoxOfPath.insetBy(dx: -24 * s, dy: -24 * s),
+                   Wash(pig: ULTRA, density: dn, edge: 0, wobble: 0, gran: 0.9, bloom: 0.45, bloomScale: 24 * sd0, shade: 0,
+                        seed: sd &+ 7, sparkle: 0,
+                        densityFn: { _, y in 1 - smooth(cyd - 0.25 * rd, cyd + 0.3 * rd, y) })) { c in
+                c.addPath(shape); c.setLineWidth(wdt * s); c.strokePath()
+                c.setFillColor(gray: 0, alpha: 1); c.addPath(shape); c.fillPath()
+            }
+        }
+        p.washPath(cloudPath(P(cc.x + 0.06 * r, cc.y + 0.14 * r), r * 0.74, seed: sd),
+                   Wash(pig: RGB(0.80, 0.78, 0.93), pig2: RGB(0.88, 0.83, 0.92), mixScale: 50, density: 0.34, edge: 0.9, edgeR: 4, soft: Double(r) * 0.05,
+                        wobble: 6, wobbleScale: 22, gran: 0.5, bloom: 0.3, bloomScale: 40, backrun: 0.8, backrunScale: rd * 0.4, shade: 0,
                         seed: 200 + Int32(i), sparkle: 0,
-                        densityFn: { x, y in
-                            smooth(cyd - 0.05 * rd, cyd + 0.45 * rd, y) * (1 - smooth(cyd + 0.5 * rd, cyd + 0.75 * rd, y))
-                                * (1 - 0.5 * smooth(cxd - 1.5 * rd, cxd - 2.4 * rd, x))
-                        }))
+                        densityFn: { _, y in smooth(cyd + 0.02 * rd, cyd + 0.42 * rd, y) }))
     }
-    // 4. sun: the blue is blotted back around it, then a lemon wash dropped into the damp patch bleeds out
-    //    into the sky, and the orange sun goes into that while it is still wet. No ring, no cut edge.
+    // 4. sun: lemon dropped into the wet blue round it. It crept out in fingers and dried with a hard, darker edge
+    //    against the sky; the orange sun went into it while it was still wet.
     let sx = Double(L.sun.x), sy = Double(L.sun.y), sr = Double(sunR)
-    p.lift(blob(L.sun, sunR * 1.7, sunR * 1.7, wob: 0.25, seed: 31), 0.85, soft: Int(sunR * 0.4))
-    p.wash(CGRect(x: L.sun.x - sunR * 2.6, y: L.sun.y - sunR * 2.6, width: sunR * 5.2, height: sunR * 5.2),
-           Wash(pig: RGB(1.0, 0.93, 0.70), pig2: RGB(1.0, 0.88, 0.74), mixScale: 60, density: 0.55, edge: 0, wobble: 0, gran: 0.1,
-                bloom: 0.4, bloomScale: 50, shade: 0, seed: 10, sparkle: 0.3,
-                densityFn: { x, y in
-                    let d = hypot(x - sx, y - sy) / sr * (0.9 + 0.3 * fbm(x / 40, y / 40, 12, 2))
-                    return exp(-pow(max(0, d - 0.6) / 0.9, 2))
-                })) { c in
-        c.fill(CGRect(x: L.sun.x - sunR * 2.6, y: L.sun.y - sunR * 2.6, width: sunR * 5.2, height: sunR * 5.2))
+    let haloPts: [CGPoint] = (0...140).map { i in
+        let a = Double(i) / 140 * 2 * .pi
+        let k = 1 + 0.16 * (vnoise(cos(a) * 1.6 + 3, sin(a) * 1.6 + 3, 32) - 0.5) * 2 + 0.07 * (vnoise(cos(a) * 5 + 9, sin(a) * 5 + 9, 34) - 0.5) * 2
+        return P(L.sun.x + CGFloat(cos(a) * sr * 1.85 * k), L.sun.y + CGFloat(sin(a) * sr * 1.78 * k))
     }
-    // soft rays: pale lemon dragged outwards from the sun into the damp sky, fading as they go
-    for k in 0..<11 {
-        let a = CGFloat(k) / 11 * 2 * .pi + CGFloat(hash2(Int32(k), 1, 37) - 0.5) * 0.3
-        let r0 = sunR * 1.25, r1 = sunR * (1.9 + 0.7 * CGFloat(hash2(Int32(k), 2, 37)))
-        let ray = [P(L.sun.x + cos(a) * r0, L.sun.y + sin(a) * r0), P(L.sun.x + cos(a) * (r0 + r1) / 2, L.sun.y + sin(a) * (r0 + r1) / 2),
-                   P(L.sun.x + cos(a) * r1, L.sun.y + sin(a) * r1)]
-        p.washPath(brush(ray, sunR * 0.34, t0: 0.15, t1: 0.9, minW: 0.05, seed: 38 + Int32(k), vary: 0.4),
-                   Wash(pig: RGB(1.0, 0.90, 0.58), density: 0.4, edge: 0.3, edgeR: 3, soft: Double(sunR) * 0.12, wobble: 3, wobbleScale: 14,
-                        gran: 0.05, bloom: 0.3, bloomScale: 30, shade: 0, seed: 38 + Int32(k), sparkle: 0,
-                        densityFn: { x, y in 1 - smooth(Double(r0) * 1.05, Double(r1), hypot(x - sx, y - sy)) }))
-    }
+    let halo = poly(haloPts)
+    p.lift(halo, 0.75, soft: 2)
+    p.washPath(halo, Wash(pig: RGB(1.0, 0.86, 0.40), pig2: RGB(1.0, 0.78, 0.46), mixScale: 45, density: 0.72, edge: 2.4, edgeR: 5, wobble: 3, wobbleScale: 14,
+                          gran: 0.15, bloom: 0.35, bloomScale: 50, backrun: 0.7, backrunScale: 70 * sd0, shade: 0, seed: 10, sparkle: 0.2,
+                          densityFn: { x, y in
+                              let d = hypot(x - sx, y - sy) / sr
+                              return 0.5 + 0.5 * exp(-pow(max(0, d - 0.9) / 0.6, 2))
+                          }))
     // the sun: lemon and a little gold dropped in wet, soft-edged where it bled into the glow, darker where it dried
     p.washPath(blob(L.sun, sunR, sunR, wob: 0.1, seed: 33),
                Wash(pig: RGB(1.0, 0.88, 0.50), pig2: RGB(1.0, 0.78, 0.44), mixScale: 70, density: 0.8,
@@ -715,39 +767,53 @@ func ridgeY(_ L: Layout, _ x: CGFloat, base: CGFloat, amp: CGFloat, f: Double, p
     return base - amp * CGFloat(0.5 + 0.5 * sin(u * f + ph)) - amp * 0.35 * CGFloat(fbm(u * 6, 0.3, s, 3))
 }
 
+/// The distant hills sit low, below the lowest line of the stave, so the stave reads as music and not as scenery.
+func farRidgeY(_ L: Layout, _ x: CGFloat) -> CGFloat {
+    ridgeY(L, x, base: L.H * (L.phone ? 0.632 : 0.676), amp: L.H * (L.phone ? 0.035 : 0.045), f: 5.0, ph: 2.2, s: 1)
+}
+func nearRidgeY(_ L: Layout, _ x: CGFloat) -> CGFloat {
+    ridgeY(L, x, base: L.H * (L.phone ? 0.674 : 0.722), amp: L.H * (L.phone ? 0.04 : 0.05), f: 3.6, ph: 0.4, s: 2)
+}
+
 func paintDistance(_ p: Painter, _ L: Layout) {
     let W = L.W, H = L.H, s = S(p)
     let Hd = Double(H)
-    let o = CGFloat(L.crestBase - 0.672), od = L.crestBase - 0.672     // the distance rises and falls with the hill
-    func ridgePts(_ base: CGFloat, _ amp: CGFloat, _ f: Double, _ ph: Double, _ sd: Int32) -> [CGPoint] {
-        (0...480).map { i in let x = W * CGFloat(i) / 480; return P(x, ridgeY(L, x, base: base, amp: amp, f: f, ph: ph, s: sd)) }
+    func ridgePts(_ f: (Layout, CGFloat) -> CGFloat) -> [CGPoint] {
+        (0...480).map { i in let x = (W + 80) * CGFloat(i) / 480 - 40; return P(x, f(L, x)) }
     }
-    func ridge(_ pts: [CGPoint]) -> CGPath { poly([P(-20, H)] + pts + [P(W + 20, H)]) }
-    let far = ridgePts(H * (0.60 + o), H * 0.10, 5.0, 2.2, 1)
-    let near = ridgePts(H * (0.70 + o), H * 0.11, 3.6, 0.4, 2)
-    // far hills: atmosphere has eaten them - pale, cool, a soft wet edge, almost no contrast
+    func ridge(_ pts: [CGPoint]) -> CGPath { poly([P(-40, H + 40)] + pts + [P(W + 40, H + 40)]) }
+    let far = ridgePts(farRidgeY)
+    let near = ridgePts(nearRidgeY)
+    // far hills: atmosphere has eaten them - very pale, cool lavender-blue, granulating, almost no contrast.
+    // They run right out under the deckle edge on both sides.
     p.washPath(ridge(far),
-               Wash(pig: RGB(0.80, 0.82, 0.96), pig2: RGB(0.90, 0.86, 0.96), mixScale: 300, density: 0.5, edge: 0.7, edgeR: 6, soft: 2, wobble: 4,
+               Wash(pig: RGB(0.84, 0.86, 0.98), pig2: RGB(0.90, 0.88, 0.98), mixScale: 300, density: 0.42, edge: 0.8, edgeR: 6, soft: 2, wobble: 4,
                     wobbleScale: 30, gran: 1.4, bloom: 0.25, bloomScale: 200, backrun: 0, shade: 0, seed: 21,
-                    densityFn: { _, y in 1 - smooth(Hd * (0.5 + od), Hd * (0.64 + od), y) }))
-    p.ink(CGRect(x: 0, y: H * (0.38 + o), width: W, height: H * 0.3), col: INDIGO, density: 0.18, dry: 0.9) { c in
-        c.addPath(loose(far.map { P($0.x, $0.y + 2 * s) }, 2.6 * s, seed: 501, keep: 0.4, off: 4 * s)); c.fillPath()
+                    densityFn: { x, y in
+                        let top = Double(farRidgeY(L, CGFloat(x)))
+                        return 1 - 0.7 * smooth(top + Hd * 0.01, top + Hd * 0.09, y)
+                    }))
+    p.ink(CGRect(x: 0, y: H * 0.5, width: W, height: H * 0.3), col: INDIGO, density: 0.16, dry: 0.9) { c in
+        c.addPath(loose(far.map { P($0.x, $0.y + 2 * s) }, 2.4 * s, seed: 501, keep: 0.4, off: 4 * s)); c.fillPath()
     }
-    // nearer hills: a stronger sage, with a second, darker glaze dropped along the ridge while wet so the band
-    // has a lit top edge, a shaded body and a soft lower edge that melts into the haze
+    // nearer hills: a cool blue-green, lighter than the meadow in front, with a second glaze dropped along the ridge
+    // while wet so the band has a lit top edge and a soft lower edge that melts into the haze
     p.washPath(ridge(near),
-               Wash(pig: RGB(0.74, 0.86, 0.74), pig2: RGB(0.86, 0.89, 0.68), mixScale: 260, density: 0.7, edge: 1.4, edgeR: 6, wobble: 4,
+               Wash(pig: RGB(0.78, 0.87, 0.86), pig2: RGB(0.84, 0.88, 0.84), mixScale: 260, density: 0.6, edge: 1.4, edgeR: 6, wobble: 4,
                     wobbleScale: 30, gran: 1.1, bloom: 0.3, bloomScale: 180, backrun: 0.05, backrunScale: 220, shade: 0, seed: 22,
-                    densityFn: { _, y in 1 - smooth(Hd * (0.6 + od), Hd * (0.74 + od), y) }))
-    p.washPath(ridge(near.map { P($0.x, $0.y + 16 * s) }),
-               Wash(pig: RGB(0.58, 0.74, 0.66), pig2: RGB(0.66, 0.72, 0.80), mixScale: 200, density: 0.55, edge: 0.4, edgeR: 5, soft: 6, wobble: 10,
+                    densityFn: { x, y in
+                        let top = Double(nearRidgeY(L, CGFloat(x)))
+                        return 1 - 0.6 * smooth(top + Hd * 0.02, top + Hd * 0.1, y)
+                    }))
+    p.washPath(ridge(near.map { P($0.x, $0.y + 12 * s) }),
+               Wash(pig: RGB(0.66, 0.78, 0.80), pig2: RGB(0.70, 0.74, 0.86), mixScale: 200, density: 0.42, edge: 0.4, edgeR: 5, soft: 6, wobble: 10,
                     wobbleScale: 40, gran: 1.3, bloom: 0.4, bloomScale: 120, backrun: 0, backrunScale: 160, shade: 0, seed: 23,
                     densityFn: { x, y in
-                        let top = Double(ridgeY(L, CGFloat(x), base: H * (0.70 + o), amp: H * 0.11, f: 3.6, ph: 0.4, s: 2))
-                        return (1 - smooth(top + 20, top + Hd * 0.07, y)) * (0.55 + 0.45 * fbm(x / 300, 0.5, 24, 2))
+                        let top = Double(nearRidgeY(L, CGFloat(x)))
+                        return (1 - smooth(top + 16, top + Hd * 0.05, y)) * (0.55 + 0.45 * fbm(x / 300, 0.5, 24, 2))
                     }))
-    p.ink(CGRect(x: 0, y: H * (0.45 + o), width: W, height: H * 0.35), density: 0.35, dry: 0.8) { c in
-        c.addPath(loose(near.map { P($0.x, $0.y + 1 * s) }, 3.2 * s, seed: 502, keep: 0.5, off: 5 * s)); c.fillPath()
+    p.ink(CGRect(x: 0, y: H * 0.5, width: W, height: H * 0.35), col: INDIGO, density: 0.26, dry: 0.8) { c in
+        c.addPath(loose(near.map { P($0.x, $0.y + 1 * s) }, 3.0 * s, seed: 502, keep: 0.5, off: 5 * s)); c.fillPath()
     }
 }
 
@@ -770,11 +836,18 @@ func paintHill(_ p: Painter, _ L: Layout) {
                           }))
     // the foreground: a deeper, cooler green dropped in wet from the bottom edge, its top a soft, wandering tide line,
     // so the near ground is clearly darker than the lit crest and the eye is pushed up into the garden
-    p.washPath(hill, Wash(pig: HOOKER, pig2: RGB(0.42, 0.58, 0.56), mixScale: 260, density: 1.15, edge: 0, wobble: 0,
-                          gran: 0.5, bloom: 0.35, bloomScale: 160, backrun: 0.05, backrunScale: 220, shade: 0, seed: 53,
+    p.washPath(hill, Wash(pig: RGB(0.46, 0.60, 0.30), pig2: RGB(0.58, 0.54, 0.30), mixScale: 260, density: 1.3, edge: 0, wobble: 0,
+                          gran: 0.6, bloom: 0.35, bloomScale: 160, backrun: 0.12, backrunScale: 220, shade: 0, seed: 53,
                           densityFn: { x, y in
                               let tide = Hd * ((L.phone ? 0.70 : 0.76) + 0.05 * (fbm(x / 260, 3.3, 54, 3) - 0.5) * 2)
-                              return smooth(tide, Hd * 0.97, y) * (0.8 + 0.3 * x / Wd)
+                              return smooth(tide, Hd * 0.97, y) * (0.85 + 0.25 * x / Wd)
+                          }))
+    // a warm earthy glaze along the very front, so the near ground is the darkest, warmest value in the scene
+    p.washPath(hill, Wash(pig: RGB(0.70, 0.60, 0.40), pig2: RGB(0.60, 0.62, 0.38), mixScale: 200, density: 0.55, edge: 0, wobble: 0,
+                          gran: 0.7, bloom: 0.4, bloomScale: 140, backrun: 0.2, backrunScale: 180, shade: 0, seed: 55,
+                          densityFn: { x, y in
+                              let tide = Hd * (0.86 + 0.04 * (fbm(x / 200, 5.1, 56, 3) - 0.5) * 2)
+                              return smooth(tide, Hd * 1.0, y)
                           }))
     // pen: the crest drawn loosely, in runs, lifting off often
     p.ink(CGRect(x: 0, y: H * 0.5, width: W, height: H * 0.5), density: 0.5, dry: 0.7) { c in
@@ -790,7 +863,7 @@ func paintLane(_ p: Painter, _ L: Layout) {
     let s = S(p)
     let ex = L.cols[L.emptyCol]
     let end = P(ex, L.crest(ex) + 40 * s)
-    let mid = cubic(P(L.W * (L.phone ? 0.56 : 0.54), L.H * 0.985), P(L.W * 0.6, L.H * 0.88), P(ex + L.W * 0.07, L.H * 0.86), end, 60)
+    let mid = cubic(P(L.W * (L.phone ? 0.56 : 0.54), L.H * 1.06), P(L.W * 0.6, L.H * 0.9), P(ex + L.W * 0.07, L.H * 0.86), end, 60)
     func edges(_ k: CGFloat) -> ([CGPoint], [CGPoint]) {
         var left: [CGPoint] = [], right: [CGPoint] = []
         for (i, c) in mid.enumerated() {
@@ -807,26 +880,27 @@ func paintLane(_ p: Painter, _ L: Layout) {
     let (il, ir) = edges(0.8)
     lanePath = lane
     let Hd = Double(L.H)
-    // the lane runs out before the painted edge: scrubbing and sand both thin away over the last stretch
-    let fade: (Double, Double) -> Double = { _, y in 1 - smooth(Hd * 0.80, Hd * 0.92, y) }
+    // the lane runs all the way down and out under the deckle edge, a little thinner where the meadow is darkest
+    let fade: (Double, Double) -> Double = { _, y in 1 - 0.25 * smooth(Hd * 0.82, Hd * 0.98, y) }
     // scrub the green back inside the lane (never past it), then a warm sandy wash that runs past the scrubbed edge
-    p.lift(poly(il + ir.reversed()), 0.7, soft: 6, fn: { _, y in 1 - smooth(Hd * 0.76, Hd * 0.86, y) })
+    p.lift(poly(il + ir.reversed()), 0.7, soft: 6, fn: { _, y in 1 - 0.2 * smooth(Hd * 0.8, Hd * 0.98, y) })
     p.washPath(lane, Wash(pig: RGB(0.99, 0.90, 0.72), pig2: RGB(0.97, 0.84, 0.70), mixScale: 120, density: 0.7, edge: 1.0, edgeR: 8, wobble: 10, wobbleScale: 36,
                           gran: 0.8, bloom: 0.4, bloomScale: 80, backrun: 0.5, backrunScale: 110, shade: 0, seed: 77,
                           densityFn: { x, y in fade(x, y) }))
-    // stepping stones: each its own size, shape, tilt and colour
+    // stepping stones from the front edge up to the hole, shrinking as the lane climbs away: each its own size,
+    // shape, tilt and colour
     let stoneCols = [RGB(0.84, 0.82, 0.90), RGB(0.90, 0.84, 0.76), RGB(0.80, 0.86, 0.88), RGB(0.88, 0.82, 0.84), RGB(0.86, 0.86, 0.80)]
-    for (k, t) in [0.34, 0.47, 0.6, 0.72, 0.84].enumerated() {
+    for (k, t) in [0.2, 0.34, 0.47, 0.6, 0.72, 0.84].enumerated() {
         let i = Int(t * Double(mid.count - 1)), c = mid[i]
-        if c.y > L.H * 0.83 { continue }
+        if c.y > L.H - 70 * s { continue }
         let v = CGFloat(hash2(Int32(k), 1, 95)), v2 = CGFloat(hash2(Int32(k), 2, 95))
-        let sz = ((1 - CGFloat(t)) * L.W * 0.024 + 9 * s) * (0.75 + 0.5 * v)
+        let sz = (pow(1 - CGFloat(t), 1.4) * L.W * 0.03 + 9 * s) * (0.8 + 0.4 * v)
         let off = CGFloat(k % 2 == 0 ? -0.35 : 0.3) * sz + (v2 - 0.5) * 10 * s
         let ctr = P(c.x + off, c.y)
         let st = blob(ctr, sz, sz * (0.34 + 0.2 * v2), wob: 0.25, rot: (v - 0.5) * 0.5, seed: 90 + Int32(k))
-        p.washPath(st, Wash(pig: stoneCols[k], pig2: stoneCols[(k + 2) % 5], mixScale: 14, density: 0.8, edge: 1.4, edgeR: 3, wobble: 2, wobbleScale: 10,
+        p.washPath(st, Wash(pig: stoneCols[k % 5], pig2: stoneCols[(k + 2) % 5], mixScale: 14, density: 0.8, edge: 1.4, edgeR: 3, wobble: 2, wobbleScale: 10,
                             gran: 1.0, bloom: 0.3, bloomScale: 16, shade: 1.0, seed: 90 + Int32(k)))
-        if k % 2 == 1 {
+        if k % 2 == 0 {
             p.ink(st.boundingBoxOfPath.insetBy(dx: -12, dy: -12), density: 0.45) { cx in
                 cx.addPath(pen(ellipsePts(ctr, sz, sz * (0.34 + 0.2 * v2), rot: (v - 0.5) * 0.5, a0: 0.3, a1: 2.2, n: 16, wob: 0.15, seed: Int32(k)), 2.6 * s, t0: 0.4, t1: 0.4, seed: Int32(k)))
                 cx.fillPath()
@@ -868,9 +942,7 @@ func behindFlowers(_ x: Double, _ y: Double) -> Double {
 }
 
 /// The far hills' skyline: the stave is a sky thing, so it thins away to a ghost once it passes behind the hills.
-func horizonY(_ L: Layout, _ x: CGFloat) -> CGFloat {
-    ridgeY(L, x, base: L.H * CGFloat(0.60 + L.crestBase - 0.672), amp: L.H * 0.10, f: 5.0, ph: 2.2, s: 1)
-}
+func horizonY(_ L: Layout, _ x: CGFloat) -> CGFloat { farRidgeY(L, x) }
 
 func paintStave(_ p: Painter, _ L: Layout) {
     let s = S(p)
@@ -920,19 +992,24 @@ func paintNoteSeat(_ p: Painter, _ L: Layout, _ c: CGPoint, level: Int, _ col: R
 /// in one long curve and lets the bell hang from the end of it.
 func stemPoints(_ base: CGPoint, _ head: CGPoint, crook: Bool, seed: Int32, s: CGFloat) -> [CGPoint] {
     let ht = base.y - head.y
-    let bow = (CGFloat(hash2(seed, 3, 3)) > 0.5 ? 1 : -1) * (10 + 14 * CGFloat(hash2(seed, 3, 4))) * s
+    let bow = (CGFloat(hash2(seed, 3, 3)) > 0.5 ? 1 : -1) * (6 + 30 * CGFloat(hash2(seed, 3, 4))) * s
+    let lean = (CGFloat(hash2(seed, 3, 5)) - 0.5) * 0.8          // some bow once, some S-bend
     return crook
         ? catmull([base, P(base.x - bow * 0.3 - 8 * s, base.y - ht * 0.42), P(head.x - 60 * s, head.y + 4 * s),
                    P(head.x - 50 * s, head.y - 46 * s), P(head.x - 20 * s, head.y - 66 * s), P(head.x + 2 * s, head.y - 40 * s), head], 10)
-        : catmull([base, P(base.x + bow * 0.6, base.y - ht * 0.3), P(head.x - bow * 0.8, base.y - ht * 0.68), head], 12)
+        : catmull([base, P(base.x + bow * 0.6, base.y - ht * 0.3), P(head.x - bow * (0.8 + lean), base.y - ht * 0.68), head], 12)
 }
 
 func paintStemAndLeaves(_ p: Painter, _ L: Layout, _ base: CGPoint, _ head: CGPoint, crook: Bool, seed: Int32) {
     let s = S(p) * FS
     let ht = base.y - head.y
     let stem = stemPoints(base, head, crook: crook, seed: seed, s: s)
-    let greens = [RGB(0.62, 0.80, 0.36), RGB(0.50, 0.72, 0.52), RGB(0.74, 0.84, 0.34), RGB(0.46, 0.68, 0.60)]
-    let gv = Int(hash2(seed, 21, 3) * 4) % 4
+    // a whole box of greens, warm to cool: each plant gets its own and its leaves stray either side of it
+    let greens = [RGB(0.72, 0.82, 0.30), RGB(0.60, 0.78, 0.36), RGB(0.66, 0.70, 0.34), RGB(0.48, 0.70, 0.50),
+                  RGB(0.40, 0.64, 0.62), RGB(0.44, 0.60, 0.40)]
+    let gv = Int(hash2(seed, 21, 3) * 6) % 6
+    let strap = hash2(seed, 22, 3) > 0.55          // long strap leaves that curl, or short broad ones
+    let bleeds = hash2(seed, 23, 3) > 0.45         // the stem was still wet when the ground went in
     // its shadow on the hill: the sun is upper left, so it falls to the right and a little forward, longer for a
     // taller plant; a cool violet that granulates over the green and softens as it runs out
     let sl = (90 + ht * 0.42) * CGFloat(0.9 + 0.2 * hash2(seed, 31, 3))
@@ -944,34 +1021,39 @@ func paintStemAndLeaves(_ p: Painter, _ L: Layout, _ base: CGPoint, _ head: CGPo
                Wash(pig: RGB(0.66, 0.66, 0.88), pig2: RGB(0.60, 0.68, 0.80), mixScale: 20, density: 0.62, edge: 0.9, edgeR: 3, soft: 3, wobble: 3,
                     wobbleScale: 10, gran: 0.9, bloom: 0.3, bloomScale: 20, shade: 0, seed: seed &+ 900,
                     densityFn: { x, _ in 1 - 0.75 * smooth(Double(base.x), Double(tipS.x), x) }))
-    // leaves: two or three, each its own size, angle and green; the colour spills past the pen line
-    let nLeaves = 2 + (hash2(seed, 6, 6) > 0.55 ? 1 : 0)
+    // leaves: one to four, each its own size, angle, curl and green; the colour spills past the pen line
+    let nLeaves = crook ? 1 + (hash2(seed, 6, 6) > 0.5 ? 1 : 0) : 1 + Int(hash2(seed, 6, 6) * 3.99)
     for j in 0..<nLeaves {
-        let v = CGFloat(hash2(seed, Int32(j), 7)), v2 = CGFloat(hash2(seed, Int32(j), 8))
+        let v = CGFloat(hash2(seed, Int32(j), 7)), v2 = CGFloat(hash2(seed, Int32(j), 8)), v3 = CGFloat(hash2(seed, Int32(j), 10))
         let side: CGFloat = (j % 2 == 0) == (hash2(seed, 9, 9) > 0.5) ? 1 : -1
-        let frac = crook ? 0.05 + 0.06 * Double(j) + 0.03 * Double(v) : 0.2 + 0.16 * Double(j) + 0.08 * Double(v)
+        let frac = crook ? 0.05 + 0.07 * Double(j) + 0.03 * Double(v)
+                         : 0.12 + 0.62 * (Double(j) + 0.3 + 0.4 * Double(v)) / Double(nLeaves)
         let li = min(stem.count - 2, Int(frac * Double(stem.count - 1)))
         let lp = stem[li]
-        let len = (58 + 46 * v) * s * (j == 2 ? 0.75 : 1)
-        let ang = 0.55 + 0.55 * v2                             // up from horizontal
+        let len = (strap ? 80 + 50 * v : 46 + 34 * v) * s * (j >= 2 ? 0.8 : 1)
+        let ang = strap ? 0.25 + 0.9 * v2 : 0.45 + 0.6 * v2              // up from horizontal; straps lie lower
         let tip = P(lp.x + side * cos(ang) * len, lp.y - sin(ang) * len)
         let a = lp, b = tip
         let mid = P((a.x + b.x) / 2, (a.y + b.y) / 2)
         let nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len
-        let wv = (14 + 10 * v2) * s
+        let wv = (strap ? 8 + 6 * v2 : 15 + 12 * v2) * s
+        let curl = (strap ? 0.9 + 0.8 * v3 : 0.4 * v3) * side       // how far the blade bows over
+        let lc1 = P(mid.x + nx * wv * (1.5 + curl) * side, mid.y + ny * wv * (1.5 + curl) * side + (strap ? 10 * s * v3 : 0))
+        let lc2 = P(mid.x - nx * wv * (0.9 - curl * 0.5) * side, mid.y - ny * wv * (0.9 - curl * 0.5) * side)
         let leaf = CGMutablePath()
         leaf.move(to: a)
-        leaf.addQuadCurve(to: b, control: P(mid.x + nx * wv * 1.5 * side, mid.y + ny * wv * 1.5 * side))
-        leaf.addQuadCurve(to: a, control: P(mid.x - nx * wv * 0.9 * side, mid.y - ny * wv * 0.9 * side))
-        let g = greens[(gv + j * 3 + Int(v * 2)) % 4]
-        p.washPath(leaf, Wash(pig: g, pig2: g.mix(LEAFLIGHT, 0.6), mixScale: 30, density: 0.85, edge: 1.4, edgeR: 4, wobble: 3, wobbleScale: 14,
-                              gran: 0.5, bloom: 0.4, bloomScale: 30, backrun: v > 0.5 ? 0.6 : 0, backrunScale: 30,
+        leaf.addQuadCurve(to: b, control: lc1)
+        leaf.addQuadCurve(to: a, control: lc2)
+        let g = greens[(gv + (j % 2 == 0 ? 0 : (v > 0.5 ? 1 : 5))) % 6]
+        p.washPath(leaf, Wash(pig: g, pig2: g.mix(LEAFLIGHT, 0.5 + 0.3 * Double(v3)), mixScale: 30, density: 0.75 + 0.2 * Double(v2), edge: 1.4, edgeR: 4,
+                              wobble: 3, wobbleScale: 14, gran: 0.5, bloom: 0.4, bloomScale: 30, backrun: v > 0.5 ? 0.6 : 0, backrunScale: 30,
                               shade: 0.6, seed: seed &+ Int32(20 + j)))
         // pen on one side of the leaf only, drawn a little inside the colour
         let ia = P(a.x + (b.x - a.x) * 0.08, a.y + (b.y - a.y) * 0.08)
         p.ink(leaf.boundingBoxOfPath.insetBy(dx: -10, dy: -10), density: 0.7) { c in
-            c.addPath(pen(cubic(ia, P(mid.x + nx * wv * 1.0 * side, mid.y + ny * wv * 1.0 * side),
-                                P(mid.x + nx * wv * 0.8 * side + (b.x - a.x) * 0.25, mid.y + ny * wv * 0.8 * side + (b.y - a.y) * 0.25),
+            let k1 = 0.66
+            c.addPath(pen(cubic(ia, P(a.x + (lc1.x - a.x) * k1, a.y + (lc1.y - a.y) * k1),
+                                P(b.x + (lc1.x - b.x) * k1, b.y + (lc1.y - b.y) * k1),
                                 P(b.x - (b.x - a.x) * 0.04, b.y - (b.y - a.y) * 0.04), 22), 3.2 * s, t0: 0.5, t1: 0.25, seed: seed &+ Int32(j)))
             if v2 > 0.45 {
                 c.addPath(pen(cubic(ia, P(a.x + (b.x - a.x) * 0.3, a.y + (b.y - a.y) * 0.3), P(a.x + (b.x - a.x) * 0.55, a.y + (b.y - a.y) * 0.5),
@@ -981,21 +1063,24 @@ func paintStemAndLeaves(_ p: Painter, _ L: Layout, _ base: CGPoint, _ head: CGPo
         }
     }
     // stem: one stroke of the brush from the flower down, thin under the head, swelling to the ground,
-    // a fresh yellow-green at the top running into a cooler, darker green where the pigment pooled at the base
+    // a fresh green at the top running into a cooler, darker green where the pigment pooled at the base
     let hy = Double(head.y - (crook ? 60 * s : 0)), by = Double(base.y)
     let g = greens[gv]
-    let gTop = g.mix(LEAFLIGHT, 0.45), gBase = g.mix(RGB(0.36, 0.56, 0.50), 0.55)
+    let gTop = g.mix(LEAFLIGHT, 0.25 + 0.35 * hash2(seed, 24, 3)), gBase = g.mix(RGB(0.36, 0.56, 0.50), 0.3 + 0.4 * hash2(seed, 25, 3))
+    let sw = (11 + 11 * CGFloat(hash2(seed, 4, 4))) * s
     // a transparent glaze laid in one wandering stroke: it narrows and swells as the brush turns, the paper
     // glows through its middle and the pigment collects at its edges and at every joint
-    p.washPath(brush(stem.reversed(), (16 + 4 * CGFloat(hash2(seed, 4, 4))) * s, t0: 0.03, t1: 0.04, minW: 0.4, seed: seed, vary: 0.75,
+    p.washPath(brush(stem.reversed(), sw, t0: 0.03, t1: 0.04, minW: 0.4, seed: seed, vary: 0.75,
                      wStart: 0.5, wave: 55),
                Wash(pig: g, mixScale: 30, density: 0.5, edge: 2.4, edgeR: 3, wobble: 1.6, wobbleScale: 16,
                     gran: 0.5, bloom: 0.5, bloomScale: 40, shade: 0, seed: seed &+ 13, sparkle: 0.5,
                     densityFn: { _, y in let t = smooth(hy, by, y); return 0.7 + 0.45 * t * t },
                     pigFn: { _, y in gTop.mix(gBase, smooth(hy, by, y)) }))
-    for (j, fr) in [0.0, 0.25 + 0.1 * hash2(seed, 15, 3), 0.55 + 0.1 * hash2(seed, 16, 3)].enumerated() {
+    let nodes = 1 + Int(hash2(seed, 26, 3) * 2.99)
+    for j in 0..<nodes {
+        let fr = j == 0 ? 0.0 : 0.15 + 0.6 * hash2(seed, 15 + Int32(j), 3)
         let q = stem[min(stem.count - 1, Int(fr * Double(stem.count - 1)))]
-        let r = (j == 0 ? 10 : 6) * s
+        let r = (j == 0 ? 10 : 6) * s * sw / (16 * s)
         p.washPath(blob(P(q.x + 1 * s, q.y - (j == 0 ? 6 : 0) * s), r, r * 1.4, wob: 0.35, seed: seed &+ 14 &+ Int32(j)),
                    Wash(pig: gBase, density: j == 0 ? 0.55 : 0.4, edge: 2.0, edgeR: 2, soft: 2, wobble: 2, gran: 0.5, bloom: 0.3, bloomScale: 10,
                         shade: 0, seed: seed &+ 14 &+ Int32(j), sparkle: 0))
@@ -1013,9 +1098,17 @@ func paintStemAndLeaves(_ p: Painter, _ L: Layout, _ base: CGPoint, _ head: CGPo
         c.addPath(loose(wander, 3.0 * s, seed: seed &+ 3, keep: 0.55, off: 3 * s))
         c.fillPath()
     }
-    // a little soil where it is planted
-    p.washPath(blob(P(base.x, base.y + 2 * s), 26 * s, 8 * s, wob: 0.25, seed: seed &+ 17),
-               Wash(pig: SOIL, density: 0.7, edge: 1.2, edgeR: 3, wobble: 2, wobbleScale: 10, gran: 0.9, bloom: 0.3, bloomScale: 20, shade: 0.8, seed: seed &+ 17))
+    if bleeds {
+        // the stem's green ran down into the damp meadow: a soft bloom with a cauliflower edge, no soil patch
+        p.washPath(blob(P(base.x + 6 * s, base.y + 4 * s), 34 * s, 14 * s, wob: 0.3, seed: seed &+ 17),
+                   Wash(pig: gBase, pig2: g, mixScale: 14, density: 0.6, edge: 1.6, edgeR: 3, soft: Double(5 * s), wobble: 5, wobbleScale: 10,
+                        gran: 0.6, bloom: 0.4, bloomScale: 14, backrun: 0.8, backrunScale: 16, shade: 0, seed: seed &+ 17, sparkle: 0,
+                        densityFn: { _, y in 1 - 0.5 * smooth(by - 20, by + 14, y) }))
+    } else {
+        // a little soil where it is planted
+        p.washPath(blob(P(base.x, base.y + 2 * s), 26 * s, 8 * s, wob: 0.25, seed: seed &+ 17),
+                   Wash(pig: SOIL, density: 0.7, edge: 1.2, edgeR: 3, wobble: 2, wobbleScale: 10, gran: 0.9, bloom: 0.3, bloomScale: 20, shade: 0.8, seed: seed &+ 17))
+    }
 }
 
 /// A patch of paper left unpainted on the lit side of a wash: the brush went round it, so its edge is the wash's
@@ -1039,8 +1132,9 @@ func coolSide(_ p: Painter, _ sil: CGPath, _ c: CGPoint, _ r: CGFloat, seed: Int
 }
 
 /// One flower head. Every instance differs: tilt, size, hue, petal count, where the bloom and the highlight fall.
-func paintHead(_ p: Painter, _ c: CGPoint, _ kind: Kind, seed: Int32, size: CGFloat, inkDensity: Double = 0.85, cool: Double = 1) {
-    let v1 = CGFloat(hash2(seed, 1, 71)), v2 = CGFloat(hash2(seed, 2, 71)), v3 = hash2(seed, 3, 71)
+func paintHead(_ p: Painter, _ c: CGPoint, _ kind: Kind, seed: Int32, size: CGFloat, inkDensity: Double = 0.85, cool: Double = 1,
+               jitter: Bool = true) {
+    let v1 = jitter ? CGFloat(hash2(seed, 1, 71)) : 0.5, v2 = jitter ? CGFloat(hash2(seed, 2, 71)) : 0.5, v3 = hash2(seed, 3, 71)
     let rot = (v1 - 0.5) * 0.4
     let s = S(p) * size * FS * (0.9 + 0.2 * v2)
     func Q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { rotPt(P(c.x + x * s, c.y + y * s), c, rot) }
@@ -1352,8 +1446,8 @@ func paintPlanting(_ p: Painter, _ L: Layout) {
         cx.addPath(pen(ellipsePts(P(x + 2 * s, y - 6 * s), 30 * s, 11 * s, a0: 3.3, a1: 6.0, n: 24, wob: 0.15, seed: 5), 3.6 * S(p), t0: 0.3, t1: 0.3, seed: 9, breaks: false))
         cx.fillPath()
     }
-    // the seedling, held by a fingertip, on its way down to the pool
-    let rb = P(x + 70 * s, y - 210 * s)                     // root ball
+    // the seedling in its little pot, on its way down to the hole
+    let rb = P(x + 70 * s, y - 236 * s)                     // soil surface in the pot
     let g = s * 1.35
     let bud = P(rb.x - 14 * g, rb.y - 74 * g)
     let stem = cubic(rb, P(rb.x + 4 * g, rb.y - 30 * g), P(bud.x - 14 * g, bud.y + 40 * g), P(bud.x - 6 * g, bud.y - 18 * g), 20)
@@ -1370,26 +1464,72 @@ func paintPlanting(_ p: Painter, _ L: Layout) {
                               wobbleScale: 8, gran: 0.4, bloom: 0.3, bloomScale: 14, shade: 0.5, seed: 894 + Int32(j)))
     }
     paintHead(p, bud, .bell, seed: 977, size: 0.78, inkDensity: 0.8)
-    p.washPath(blob(rb, 24 * g, 18 * g, wob: 0.25, seed: 11),
-               Wash(pig: SOIL.mix(SEPIA, 0.15), density: 0.85, edge: 1.4, edgeR: 3, wobble: 2, gran: 1.0, bloom: 0.3, bloomScale: 14, shade: 0.9, seed: 895))
-    // a big, friendly painted arrow: down from the seedling's roots into the hole
-    let fromP = P(rb.x - 4 * g, rb.y + 26 * g), toP = P(x + 8 * s, y - ry - 26 * s)
-    let shaft = cubic(fromP, P(fromP.x + 34 * s, fromP.y + 40 * s), P(toP.x + 34 * s, toP.y - 46 * s), toP, 30)
+    // a small terracotta pot: a rim, a tapering body lit from the upper left, crumbly dark soil heaped in its mouth
+    let pt = rb.y + 2 * g, pb = rb.y + 40 * g                 // rim top, pot bottom
+    let rimH = 9 * g, topW = 30 * g, botW = 21 * g
+    let body = CGMutablePath()
+    body.move(to: P(rb.x - topW * 0.92, pt + rimH))
+    body.addQuadCurve(to: P(rb.x - botW, pb), control: P(rb.x - topW * 0.88, pt + rimH + (pb - pt) * 0.5))
+    body.addQuadCurve(to: P(rb.x + botW, pb), control: P(rb.x, pb + 4 * g))
+    body.addQuadCurve(to: P(rb.x + topW * 0.92, pt + rimH), control: P(rb.x + topW * 0.88, pt + rimH + (pb - pt) * 0.5))
+    body.closeSubpath()
+    let rim = CGMutablePath()
+    rim.move(to: P(rb.x - topW, pt)); rim.addLine(to: P(rb.x + topW, pt))
+    rim.addLine(to: P(rb.x + topW * 0.97, pt + rimH)); rim.addLine(to: P(rb.x - topW * 0.97, pt + rimH)); rim.closeSubpath()
+    let potW = Wash(pig: RGB(0.92, 0.58, 0.42), pig2: RGB(0.95, 0.70, 0.50), mixScale: 18, density: 0.85, edge: 1.8, edgeR: 3, wobble: 1.5, wobbleScale: 8,
+                    gran: 0.9, bloom: 0.35, bloomScale: 14, backrun: 0.4, backrunScale: 16, shade: 1.1, seed: 895, sparkle: 0.2)
+    p.lift(body, 0.9, soft: 1); p.lift(rim, 0.9, soft: 1)
+    p.washPath(body, potW)
+    var rimW = potW; rimW.density = 0.7; rimW.seed = 896; rimW.shade = 0.6
+    p.washPath(rim, rimW)
+    // the highlight down the lit side: paper scrubbed back
+    p.lift(brush([P(rb.x - topW * 0.55, pt + rimH + 4 * g), P(rb.x - topW * 0.56, pt + rimH + 14 * g), P(rb.x - botW * 0.62, pb - 5 * g)],
+                 6 * g, t0: 0.3, t1: 0.4, minW: 0.2, seed: 897, vary: 0.4), 0.75, soft: 2)
+    // soil: heaped in the mouth, a few crumbs spilling over the rim and one on its way down
+    p.washPath(blob(P(rb.x, rb.y), topW * 0.9, 7 * g, wob: 0.3, seed: 898),
+               Wash(pig: RGB(0.46, 0.34, 0.28), pig2: RGB(0.38, 0.30, 0.30), mixScale: 10, density: 1.0, edge: 1.4, edgeR: 2, wobble: 2.5, wobbleScale: 6,
+                    gran: 1.2, bloom: 0.3, bloomScale: 8, shade: 0.5, seed: 898, sparkle: 0.4))
+    for (k, q) in [(-0.8, -0.3), (-0.35, -0.9), (0.2, -0.7), (0.7, -0.4), (1.05, 0.6), (1.2, 1.9)].enumerated() {
+        let cp = P(rb.x + CGFloat(q.0) * topW, rb.y + CGFloat(q.1) * 6 * g)
+        let cr = (2.2 + 2.0 * CGFloat(hash2(Int32(k), 1, 899))) * g
+        p.washPath(blob(cp, cr, cr * 0.85, wob: 0.4, seed: 900 + Int32(k)),
+                   Wash(pig: RGB(0.48, 0.36, 0.30), density: 0.95, edge: 1.2, edgeR: 1, wobble: 1, gran: 0.8, bloom: 0, shade: 0, seed: 900 + Int32(k), sparkle: 0))
+    }
+    p.ink(CGRect(x: rb.x - topW - 30, y: rb.y - 20 * g, width: 2 * topW + 60, height: 70 * g), density: 0.85) { cx in
+        cx.addPath(pen([P(rb.x - topW, pt), P(rb.x - topW * 0.97, pt + rimH), P(rb.x + topW * 0.4, pt + rimH + 1 * g)], 2.6 * S(p), t0: 0.3, t1: 0.5, seed: 901, breaks: false))
+        cx.addPath(pen(cubic(P(rb.x + topW, pt + 2 * g), P(rb.x + topW * 0.98, pt + rimH), P(rb.x + topW * 0.88, pb - 14 * g), P(rb.x + botW, pb), 16),
+                       4.2 * S(p), t0: 0.2, t1: 0.2, seed: 902, breaks: false))
+        cx.addPath(pen(cubic(P(rb.x + botW, pb), P(rb.x + botW * 0.4, pb + 3 * g), P(rb.x - botW * 0.4, pb + 3 * g), P(rb.x - botW, pb - 1 * g), 14),
+                       3.6 * S(p), t0: 0.2, t1: 0.6, seed: 903, breaks: false))
+        cx.addPath(pen(cubic(P(rb.x - topW * 0.92, pt + rimH + 3 * g), P(rb.x - topW * 0.9, pb - 16 * g), P(rb.x - botW * 1.02, pb - 6 * g), P(rb.x - botW, pb), 12),
+                       2.0 * S(p), t0: 0.4, t1: 0.5, seed: 904, breaks: false))
+        cx.fillPath()
+    }
+    // the arrow: one loose stroke of the brush, down from the pot into the hole. It tapers in where the brush landed,
+    // swells, and two quick flicks make the head; the paint ran down and pooled darkest at the tip.
+    let fromP = P(rb.x - 6 * g, pb + 12 * g), toP = P(x + 10 * s, y - ry - 30 * s)
+    let shaft = cubic(fromP, P(fromP.x + 30 * s, fromP.y + 30 * s), P(toP.x + 36 * s, toP.y - 40 * s), toP, 30)
     let e = shaft.last!, pe = shaft[shaft.count - 4]
     let dir = atan2(e.y - pe.y, e.x - pe.x)
-    let hl = 40 * S(p), hw = 34 * S(p)
-    let tip = P(e.x + cos(dir) * hl * 0.9, e.y + sin(dir) * hl * 0.9)
-    let hb1 = P(e.x + cos(dir + .pi / 2) * hw, e.y + sin(dir + .pi / 2) * hw), hb2 = P(e.x - cos(dir + .pi / 2) * hw, e.y - sin(dir + .pi / 2) * hw)
-    let head = poly([hb1, tip, hb2, P(e.x - cos(dir) * 6 * S(p), e.y - sin(dir) * 6 * S(p))])
+    let hl = 66 * S(p)
+    let tip = P(e.x + cos(dir) * 6 * S(p), e.y + sin(dir) * 6 * S(p))
+    let flick1 = cubic(tip, P(tip.x - cos(dir - 0.62) * hl * 0.4, tip.y - sin(dir - 0.62) * hl * 0.4),
+                       P(tip.x - cos(dir - 0.8) * hl * 0.8, tip.y - sin(dir - 0.8) * hl * 0.8), P(tip.x - cos(dir - 0.9) * hl, tip.y - sin(dir - 0.9) * hl), 12)
+    let flick2 = cubic(tip, P(tip.x - cos(dir + 0.62) * hl * 0.4, tip.y - sin(dir + 0.62) * hl * 0.4),
+                       P(tip.x - cos(dir + 0.78) * hl * 0.8, tip.y - sin(dir + 0.78) * hl * 0.8), P(tip.x - cos(dir + 0.86) * hl * 0.92, tip.y - sin(dir + 0.86) * hl * 0.92), 12)
     let arrow = CGMutablePath()
-    arrow.addPath(brush(shaft, 24 * S(p), t0: 0.25, t1: 0.0, minW: 0.3, seed: 45, vary: 0.3, wStart: 0.6, wave: 80))
-    arrow.addPath(head)
-    p.lift(arrow, 0.8, soft: 2)
-    p.washPath(arrow, Wash(pig: RGB(1.0, 0.82, 0.42), pig2: RGB(1.0, 0.70, 0.40), mixScale: 30, density: 0.85, edge: 1.6, edgeR: 4, wobble: 2.5, wobbleScale: 12,
-                           gran: 0.2, bloom: 0.3, bloomScale: 20, backrun: 0.4, backrunScale: 24, shade: 0.6, seed: 46, sparkle: 0))
-    p.ink(arrow.boundingBoxOfPath.insetBy(dx: -30, dy: -30), density: 0.8) { cx in
-        cx.addPath(loose(shaft.map { P($0.x + 13 * S(p), $0.y) }, 3.6 * S(p), seed: 47, keep: 0.85, off: 1.5 * S(p)))
-        cx.addPath(pen([hb1, tip, hb2], 4.6 * S(p), t0: 0.2, t1: 0.3, minW: 0.3, seed: 48, breaks: false))
+    arrow.addPath(brush(shaft, 30 * S(p), t0: 0.35, t1: 0.02, minW: 0.35, seed: 45, vary: 0.55, wStart: 0.55, wave: 50))
+    arrow.addPath(brush(flick1, 22 * S(p), t0: 0.02, t1: 0.85, minW: 0.08, seed: 49, vary: 0.4))
+    arrow.addPath(brush(flick2, 20 * S(p), t0: 0.02, t1: 0.85, minW: 0.08, seed: 50, vary: 0.4))
+    let tx = Double(tip.x), ty = Double(tip.y), tr0 = Double(34 * S(p))
+    p.washPath(arrow, Wash(pig: RGB(1.0, 0.76, 0.40), pig2: RGB(1.0, 0.66, 0.36), mixScale: 30, density: 0.7, edge: 2.2, edgeR: 3, wobble: 3, wobbleScale: 10,
+                           gran: 0.3, bloom: 0.4, bloomScale: 20, backrun: 0.5, backrunScale: 22, shade: 0, seed: 46, sparkle: 0.35,
+                           densityFn: { px, py in 0.75 + 0.9 * exp(-pow(hypot(px - tx, py - ty) / tr0, 2)) }))
+    // the bead of pigment that collected where the brush stopped
+    p.washPath(blob(P(tip.x - cos(dir) * 8 * S(p), tip.y - sin(dir) * 8 * S(p)), 9 * S(p), 7 * S(p), wob: 0.3, rot: dir, seed: 51),
+               Wash(pig: RGB(0.94, 0.52, 0.30), density: 0.7, edge: 2.0, edgeR: 2, soft: 2, wobble: 1.5, wobbleScale: 6, gran: 0.4, bloom: 0, shade: 0, seed: 51, sparkle: 0))
+    p.ink(arrow.boundingBoxOfPath.insetBy(dx: -30, dy: -30), density: 0.7) { cx in
+        cx.addPath(loose(shaft.map { P($0.x + 11 * S(p), $0.y) }, 3.2 * S(p), seed: 47, keep: 0.6, off: 2 * S(p)))
         cx.fillPath()
     }
 }
@@ -1418,38 +1558,33 @@ func paintButton(_ p: Painter, _ c: CGPoint, _ r: CGFloat, _ col: RGB, selected:
     p.ink(CGRect(x: c.x - r * 1.5, y: c.y - r * 1.5, width: r * 3, height: r * 3), col: INDIGO, density: 0.85) { cx in
         cx.addPath(pen(ellipsePts(c, r * 1.03, r * 1.0, a0: -0.6, a1: 2.9, n: 48, wob: 0.05, seed: seed), 5.0 * s, t0: 0.35, t1: 0.45, seed: seed &+ 4, wave: 30))
         cx.addPath(pen(ellipsePts(c, r * 1.03, r * 1.0, a0: 3.3, a1: 5.2, n: 30, wob: 0.05, seed: seed &+ 1), 2.4 * s, t0: 0.4, t1: 0.4, seed: seed &+ 5, wave: 30))
+        cx.fillPath()
+    }
+    // the icon: a heavier, darker nib than the ring, solid enough to read at arm's length
+    p.ink(CGRect(x: c.x - r * 1.5, y: c.y - r * 1.5, width: r * 3, height: r * 3), col: RGB(0.15, 0.15, 0.30), density: 1.35, dry: 0.12, shift: false) { cx in
         icon(cx, c, r)
         cx.fillPath()
     }
 }
 
-/// A flat garden stone a control rests on: an irregular granulating warm grey, cooler on its shade side, a soft
-/// shadow on the grass under it, and a few pen accents along its lower edge.
-func paintStone(_ p: Painter, _ c: CGPoint, _ rx: CGFloat, _ ry: CGFloat, seed: Int32) {
-    let s = S(p)
-    let rot = CGFloat(hash2(seed, 1, 381) - 0.5) * 0.2
-    p.washPath(blob(P(c.x + 14 * s, c.y + 16 * s), rx * 1.02, ry, wob: 0.12, rot: rot, seed: seed),
-               Wash(pig: RGB(0.58, 0.64, 0.80), density: 0.5, edge: 0.4, edgeR: 3, soft: Double(8 * s), wobble: 6, wobbleScale: 30,
-                    gran: 0.6, bloom: 0.3, bloomScale: 40, shade: 0, seed: seed))
-    let stone = blob(c, rx, ry, wob: 0.14, rot: rot, seed: seed &+ 1)
-    p.lift(stone, 0.8, soft: 2)
-    let top = Double(c.y - ry), hgt = Double(2 * ry)
-    p.washPath(stone, Wash(pig: RGB(0.88, 0.82, 0.74), pig2: RGB(0.80, 0.80, 0.86), mixScale: Double(rx) * 0.5, density: 0.8, edge: 1.8, edgeR: 5, wobble: 4,
-                           wobbleScale: 22, gran: 1.5, bloom: 0.4, bloomScale: Double(rx) * 0.4, backrun: 0.2, backrunScale: Double(rx) * 0.6, shade: 0,
-                           seed: seed &+ 2, densityFn: { _, y in 0.7 + 0.7 * smooth(top + hgt * 0.35, top + hgt, y) }))
-    p.ink(CGRect(x: c.x - rx - 20 * s, y: c.y - ry - 20 * s, width: 2 * rx + 40 * s, height: 2 * ry + 40 * s), density: 0.55, dry: 0.8) { cx in
-        cx.addPath(loose(ellipsePts(c, rx, ry, rot: rot, a0: 0.25, a1: 2.6, n: 50, wob: 0.14, seed: seed &+ 1), 3.6 * s, seed: seed &+ 3, keep: 0.7, off: 2 * s))
-        cx.fillPath()
-    }
+/// The shadow a control casts on the meadow: a transparent cool violet laid down and to the right (the sun is upper
+/// left), granulating over the green, hard-edged where it dried and lighter where it runs out.
+func paintPadShadow(_ p: Painter, _ c: CGPoint, _ r: CGFloat, seed: Int32) {
+    let cx = Double(c.x), rd = Double(r)
+    p.washPath(blob(P(c.x + 0.2 * r, c.y + 0.5 * r), r * 1.18, r * 0.62, wob: 0.14, rot: 0.06, seed: seed),
+               Wash(pig: RGB(0.74, 0.70, 0.96), pig2: RGB(0.70, 0.72, 0.94), mixScale: rd * 0.6, density: 0.4, edge: 1.6, edgeR: 4, wobble: 5,
+                    wobbleScale: 20, gran: 0.9, bloom: 0.35, bloomScale: rd * 0.5, backrun: 0.3, backrunScale: rd * 0.5, shade: 0, seed: seed,
+                    sparkle: 0.2, densityFn: { x, _ in 0.55 + 0.45 * smooth(cx - rd, cx + rd * 0.6, x) }))
 }
 
 func paintUI(_ p: Painter, _ L: Layout) {
     let s = S(p)
     let r = L.ui
-    let lw = 5.6 * s * (L.phone ? 1.25 : 1)       // icon pen weight
-    let hw = 9.5 * s * (L.phone ? 1.2 : 1)        // home icon: a heavier nib, it must read at a glance
-    // home, top-left
-    let hr = r * 0.8
+    let lw = 8.4 * s * (L.phone ? 1.3 : 1)        // icon pen weight
+    let hw = 12 * s * (L.phone ? 1.3 : 1)         // home icon: a heavier nib, it must read at a glance
+    // home, top-left. On iPhone both top controls are at least 60 pt across (96 px radius @3x).
+    let hr = L.phone ? 96 : r * 0.8
+    let pr = L.phone ? 96 : r
     paintButton(p, P(L.padX + hr, L.padTop + hr), hr, RGB(0.80, 0.90, 0.68), seed: 300) { cx, c, r in
         let k = r * 0.62
         cx.addPath(pen([P(c.x - k, c.y - 0.02 * k), P(c.x, c.y - 0.92 * k), P(c.x + k, c.y - 0.02 * k)], hw * 1.1, t0: 0.12, t1: 0.15, minW: 0.3, seed: 1, breaks: false, wave: 9))
@@ -1459,20 +1594,20 @@ func paintUI(_ p: Painter, _ L: Layout) {
                        hw * 0.8, t0: 0.15, t1: 0.15, minW: 0.3, seed: 3, breaks: false, wave: 9))
     }
     // pause (playing now), top-right
-    let pc = P(L.W - L.padX - r, L.padTop + r)
-    paintButton(p, pc, r, RGB(0.84, 0.88, 0.96), dens: 0.85, seed: 310) { cx, c, r in
+    let pc = P(L.W - L.padX - pr, L.padTop + pr)
+    paintButton(p, pc, pr, RGB(0.84, 0.88, 0.96), dens: 0.85, seed: 310) { cx, c, r in
         for (i, dx) in ([-0.24, 0.24] as [CGFloat]).enumerated() {
             cx.addPath(pen([P(c.x + dx * r, c.y - 0.42 * r), P(c.x + dx * r + 1, c.y), P(c.x + dx * r, c.y + 0.42 * r)], 0.2 * r, t0: 0.08, t1: 0.14, minW: 0.5, seed: Int32(5 + i), breaks: false, wave: 30))
         }
     }
-    // the controls sit on flat stones: one long slab for the four instruments, a round one for the snail
+    // each control casts a soft cool shadow on the grass
     for i in 0..<4 {
         let c = P(L.padX + r * 1.15 + CGFloat(i) * r * 3.1, L.H - L.padBottom - r)
-        paintStone(p, P(c.x + r * 0.08, c.y + r * 0.32), r * (1.5 + 0.12 * CGFloat(hash2(Int32(i), 1, 382))), r * 0.95, seed: 380 + Int32(i) * 5)
+        paintPadShadow(p, c, i == 1 ? r * 1.1 : r, seed: 380 + Int32(i) * 5)
     }
     let tr = r * 0.95
     let tc = P(L.W - L.padX - tr * 1.05, L.H - L.padBottom - tr)
-    paintStone(p, P(tc.x + tr * 0.05, tc.y + tr * 0.32), tr * 1.45, tr * 0.95, seed: 400)
+    paintPadShadow(p, tc, tr, seed: 400)
     // seed tray, bottom-left: four colours = four instruments = four flowers
     let kinds: [(RGB, Kind)] = [(RED, .tulip), (BLUE, .bell), (YELLOW, .daffodil), (VIOLET, .aster)]
     for (i, (col, kind)) in kinds.enumerated() {
@@ -1540,11 +1675,15 @@ func paintUI(_ p: Painter, _ L: Layout) {
                            Wash(pig: rainbow[j].mix(PAPER, 0.1), density: 0.8, edge: 1.4, edgeR: 2, wobble: 1, gran: 0.2, bloom: 0, shade: 0, seed: 60 + Int32(j)))
             }
         }
-        // the flower this instrument plants: a small badge, about a third of the button, seated just off its
-        // upper-left shoulder, clear of the icon (and of the chosen one's ring)
-        let ba = -CGFloat.pi * 0.72, bd = rb * (sel ? 1.66 : 1.24)
+        // the flower this instrument plants: a badge of one size for every button, seated on the upper-left of the
+        // button's outer edge (the chosen one's ring), on a small halo of bare paper
+        let outer = sel ? rb * 1.38 : rb * 1.03
+        let br = r * 0.4
+        let ba = -CGFloat.pi * 0.75, bd = outer + br * 0.35
         let fc = P(c.x + cos(ba) * bd, c.y + sin(ba) * bd)
-        paintHead(p, fc, kind, seed: 600 + Int32(i) * 7, size: 0.5 * rb / (56 * s * FS), inkDensity: 0.75, cool: 0.35)
+        p.lift(blob(fc, br * 1.16, br * 1.12, wob: 0.12, seed: 610 + Int32(i)), 0.95, soft: 2)
+        paintHead(p, P(fc.x, fc.y + (kind == .tulip ? 0.08 * br : 0)), kind, seed: 600 + Int32(i) * 7, size: br * 0.95 / (58 * s * FS),
+                  inkDensity: 0.8, cool: 0.35, jitter: false)
     }
     // tempo, bottom-right: a real button with the snail painted in it (slow); tapping would wake a hare
     paintButton(p, tc, tr, RGB(0.80, 0.90, 0.68), dens: 0.85, seed: 360) { _, _, _ in }
@@ -1563,17 +1702,23 @@ func paintForeground(_ p: Painter, _ L: Layout) {
         return lp.contains(P(x, y)) || lp.contains(P(x + 40 * s, y)) || lp.contains(P(x - 40 * s, y))
     }
     let tooth = p.paper, pw = p.w
-    // big out-of-focus blades right at the front, wet-in-wet and soft, no pen: they push the garden back
-    let fx0 = W * (L.phone ? 0.70 : 0.70)
-    for k in 0..<3 {
-        let bx = fx0 + CGFloat(k) * W * 0.045 + CGFloat(hash2(Int32(k), 1, 480) - 0.5) * 30 * s
-        let hgt = H * CGFloat(0.15 + 0.08 * hash2(Int32(k), 2, 480))
-        let lean = [CGFloat(-0.45), 0.15, 0.5][k] * hgt
-        let pts = cubic(P(bx, H + 30 * s), P(bx + lean * 0.05, H - hgt * 0.45), P(bx + lean * 0.5, H - hgt * 0.85), P(bx + lean, H - hgt), 24)
-        let col = [RGB(0.50, 0.68, 0.52), RGB(0.58, 0.74, 0.42), RGB(0.48, 0.64, 0.56)][k]
-        p.washPath(brush(pts, (56 + 16 * CGFloat(hash2(Int32(k), 4, 480))) * s, t0: 0.02, t1: 0.95, minW: 0.03, seed: 480 + Int32(k), vary: 0.25),
-                   Wash(pig: col, pig2: col.mix(RGB(0.70, 0.80, 0.86), 0.45), mixScale: 80, density: 0.5, edge: 1.0, edgeR: 6,
-                        soft: Double(5 * s), wobble: 4, wobbleScale: 30, gran: 0.2, bloom: 0.4, bloomScale: 60, shade: 0, seed: 481 + Int32(k), sparkle: 0))
+    // a few tall blades right at the front, crisp ink and wash: each a single confident stroke with a hard,
+    // pooled edge, a lighter lit side and a pen line down one side. They push the garden back without crowding the snail.
+    let fx0 = W * 0.73
+    for k in 0..<6 {
+        let bx = fx0 + CGFloat(k) * W * 0.016 + CGFloat(hash2(Int32(k), 1, 480) - 0.5) * 24 * s
+        let hgt = H * CGFloat(0.07 + 0.07 * hash2(Int32(k), 2, 480)) * (L.phone ? 1.1 : 1)
+        let lean = CGFloat(hash2(Int32(k), 3, 480) - 0.45) * 0.9 * hgt
+        let base = P(bx, H - 30 * s)
+        let pts = cubic(base, P(bx + lean * 0.05, base.y - hgt * 0.45), P(bx + lean * 0.55, base.y - hgt * 0.85), P(bx + lean, base.y - hgt), 24)
+        let col = [RGB(0.42, 0.60, 0.32), RGB(0.52, 0.66, 0.30), RGB(0.40, 0.56, 0.42)][k % 3]
+        let blade = brush(pts, (13 + 7 * CGFloat(hash2(Int32(k), 4, 480))) * s, t0: 0.02, t1: 0.92, minW: 0.03, seed: 480 + Int32(k), vary: 0.3)
+        p.washPath(blade, Wash(pig: col, pig2: col.mix(LEAFLIGHT, 0.4), mixScale: 30, density: 0.9, edge: 2.0, edgeR: 3, wobble: 1.2, wobbleScale: 10,
+                               gran: 0.4, bloom: 0.3, bloomScale: 24, shade: 0.5, seed: 481 + Int32(k), sparkle: 0.3))
+        p.ink(blade.boundingBoxOfPath.insetBy(dx: -12, dy: -12), density: 0.6) { cx in
+            cx.addPath(pen(pts.map { P($0.x + 4 * s, $0.y) }, 2.8 * s, t0: 0.05, t1: 0.7, seed: 490 + Int32(k), breaks: hash2(Int32(k), 5, 480) > 0.5))
+            cx.fillPath()
+        }
     }
     // grass: loose dry-brush flicks gathered in clumps, never one stamp repeated. Every tuft has its own size, lean,
     // blade count and green; a few carry a flick of the pen.
@@ -1658,18 +1803,19 @@ func paintSnail(_ p: Painter, _ sc: CGPoint, k: CGFloat) {
     p.washPath(bodyP, Wash(pig: RGB(0.94, 0.84, 0.72), density: 0.75, edge: 1.4, edgeR: 4, wobble: 2, gran: 0.4, bloom: 0.3, bloomScale: 20, shade: 0.9, seed: 601))
     p.washPath(shell, Wash(pig: RGB(0.92, 0.64, 0.46), pig2: RGB(0.96, 0.78, 0.50), mixScale: 25, density: 0.8, edge: 1.5, edgeR: 5, wobble: 2, wobbleScale: 12,
                            gran: 0.8, bloom: 0.4, bloomScale: 20, backrun: 0.6, backrunScale: 30, shade: 1.0, seed: 602))
-    p.ink(CGRect(x: sc.x - 90 * k, y: sc.y - 120 * k, width: 230 * k, height: 160 * k), density: 1.0) { cx in
+    p.ink(CGRect(x: sc.x - 90 * k, y: sc.y - 120 * k, width: 230 * k, height: 160 * k), col: RGB(0.15, 0.15, 0.30), density: 1.35, dry: 0.12, shift: false) { cx in
+        let wk: CGFloat = 1.4                    // a heavier nib: the icon must read at arm's length
         var sp: [CGPoint] = []
         for i in 0...60 { let t = CGFloat(i) / 60; let a = t * 2.6 * .pi; let rr = 40 * k * (1 - t * 0.85)
             sp.append(P(sc.x + 12 * k + cos(a + 1.2) * rr, sc.y - 42 * k + sin(a + 1.2) * rr)) }
-        cx.addPath(pen(sp, 9.0 * k, t0: 0.1, t1: 0.4, seed: 1))
-        cx.addPath(pen(cubic(P(sc.x - 70 * k, sc.y + 2 * k), P(sc.x - 20 * k, sc.y + 12 * k), P(sc.x + 50 * k, sc.y + 8 * k), P(sc.x + 92 * k, sc.y - 6 * k), 20), 8.0 * k, t0: 0.3, t1: 0.1, seed: 2))
-        cx.addPath(pen(cubic(P(sc.x + 92 * k, sc.y - 6 * k), P(sc.x + 108 * k, sc.y - 20 * k), P(sc.x + 108 * k, sc.y - 60 * k), P(sc.x + 88 * k, sc.y - 64 * k), 16), 8.0 * k, t0: 0.1, t1: 0.4, seed: 3))
-        cx.addPath(pen(cubic(P(sc.x + 86 * k, sc.y - 62 * k), P(sc.x + 84 * k, sc.y - 80 * k), P(sc.x + 82 * k, sc.y - 92 * k), P(sc.x + 78 * k, sc.y - 100 * k), 10), 5.6 * k, t0: 0.1, t1: 0.1, minW: 0.4, seed: 4, breaks: false))
-        cx.addPath(pen(cubic(P(sc.x + 96 * k, sc.y - 60 * k), P(sc.x + 100 * k, sc.y - 80 * k), P(sc.x + 104 * k, sc.y - 92 * k), P(sc.x + 110 * k, sc.y - 98 * k), 10), 5.6 * k, t0: 0.1, t1: 0.1, minW: 0.4, seed: 5, breaks: false))
+        cx.addPath(pen(sp, 9.0 * k * wk, t0: 0.1, t1: 0.4, seed: 1))
+        cx.addPath(pen(cubic(P(sc.x - 70 * k, sc.y + 2 * k), P(sc.x - 20 * k, sc.y + 12 * k), P(sc.x + 50 * k, sc.y + 8 * k), P(sc.x + 92 * k, sc.y - 6 * k), 20), 8.0 * k * wk, t0: 0.3, t1: 0.1, seed: 2))
+        cx.addPath(pen(cubic(P(sc.x + 92 * k, sc.y - 6 * k), P(sc.x + 108 * k, sc.y - 20 * k), P(sc.x + 108 * k, sc.y - 60 * k), P(sc.x + 88 * k, sc.y - 64 * k), 16), 8.0 * k * wk, t0: 0.1, t1: 0.4, seed: 3))
+        cx.addPath(pen(cubic(P(sc.x + 86 * k, sc.y - 62 * k), P(sc.x + 84 * k, sc.y - 80 * k), P(sc.x + 82 * k, sc.y - 92 * k), P(sc.x + 78 * k, sc.y - 100 * k), 10), 5.6 * k * wk, t0: 0.1, t1: 0.1, minW: 0.4, seed: 4, breaks: false))
+        cx.addPath(pen(cubic(P(sc.x + 96 * k, sc.y - 60 * k), P(sc.x + 100 * k, sc.y - 80 * k), P(sc.x + 104 * k, sc.y - 92 * k), P(sc.x + 110 * k, sc.y - 98 * k), 10), 5.6 * k * wk, t0: 0.1, t1: 0.1, minW: 0.4, seed: 5, breaks: false))
         cx.addPath(blob(P(sc.x + 78 * k, sc.y - 102 * k), 7 * k, 7 * k, wob: 0.2, seed: 6)); cx.addPath(blob(P(sc.x + 111 * k, sc.y - 100 * k), 7 * k, 7 * k, wob: 0.2, seed: 7))
         cx.addPath(blob(P(sc.x + 96 * k, sc.y - 40 * k), 6 * k, 6.5 * k, wob: 0.2, seed: 8))
-        cx.addPath(pen(cubic(P(sc.x + 90 * k, sc.y - 26 * k), P(sc.x + 94 * k, sc.y - 21 * k), P(sc.x + 100 * k, sc.y - 21 * k), P(sc.x + 103 * k, sc.y - 26 * k), 8), 5.6 * k, seed: 6, breaks: false))
+        cx.addPath(pen(cubic(P(sc.x + 90 * k, sc.y - 26 * k), P(sc.x + 94 * k, sc.y - 21 * k), P(sc.x + 100 * k, sc.y - 21 * k), P(sc.x + 103 * k, sc.y - 26 * k), 8), 5.6 * k * wk, seed: 6, breaks: false))
         cx.fillPath()
     }
 }
@@ -1699,7 +1845,10 @@ func render(_ L: Layout, _ out: String) {
     }
     let nowPl = L.plant(at: L.playCol)!
     let nowHead = spot(nowPl).head
-    let bee = P(nowHead.x - 70 * s, nowHead.y - (L.phone ? 196 : 222) * s * FS / 1.25)
+    // the bee hovers half a body clear of the bluebell's hooked stem, so it reads as itself
+    let beeSize: CGFloat = L.phone ? 1.3 : 1.35
+    let bee = P(nowHead.x - 45 * s, nowHead.y - (L.phone ? 268 : 300) * s * FS / 1.25)
+    let beeTail = rotPt(P(bee.x - 98 * s * beeSize, bee.y + 12 * s * beeSize), bee, -0.18)
 
     // the stave goes behind everything that grows: mask out every head and stem (and the bee and the seedling)
     flowerMask = p.blur(p.mask(0, 0, p.w, p.h) { c in
@@ -1712,14 +1861,15 @@ func render(_ L: Layout, _ out: String) {
         }
         c.addPath(circle(P(bee.x + 10 * s, bee.y - 30 * s), 110 * s)); c.fillPath()
         let ex = L.cols[L.emptyCol], ey = L.crest(ex) + 34 * s, sf = s * FS
-        c.addPath(circle(P(ex + 70 * sf - 14 * sf * 1.35, ey - 210 * sf - 60 * sf * 1.35), 52 * sf)); c.fillPath()
+        c.addPath(circle(P(ex + 70 * sf - 14 * sf * 1.35, ey - 236 * sf - 60 * sf * 1.35), 52 * sf)); c.fillPath()
+        c.addPath(circle(P(ex + 70 * sf, ey - 236 * sf + 22 * sf * 1.35), 50 * sf)); c.fillPath()
     }, p.w, p.h, Int(5 * s))
     flowerMaskW = p.w
     paintStave(p, L)
 
     // the focal bloom: a pale lemon dropped wet-in-wet behind the singing flower and the bee. No lifting and no
     // hard edge: it glazes over the sky and the stave, so the lines and the paper's tooth show through it
-    let gc = P(nowHead.x - 20 * s, nowHead.y - 120 * s)
+    let gc = P(bee.x + 20 * s, bee.y + 60 * s)
     let gx = Double(gc.x), gy = Double(gc.y), grx = Double(230 * s), gry = Double(280 * s)
     p.wash(CGRect(x: gc.x - 300 * s, y: gc.y - 340 * s, width: 600 * s, height: 680 * s),
            Wash(pig: RGB(1.0, 0.90, 0.62), pig2: RGB(1.0, 0.94, 0.72), mixScale: 90, density: 0.5, edge: 0, wobble: 0, gran: 0.05,
@@ -1749,6 +1899,16 @@ func render(_ L: Layout, _ out: String) {
     // the bee's flight so far: one confident dashed pen line over a warm wash, in from the left, over every flower it
     // has played (rising and falling with the tune) to where it hovers now. Each flower it played left a splash
     // of its own colour on the trail.
+    // a warm glow round the bee, dropped wet: it lifts the bee off the busy sky and marks it as the one to watch
+    let bxd = Double(bee.x), byd = Double(bee.y), brd = Double(150 * s * beeSize)
+    p.lift(blob(P(bee.x, bee.y - 20 * s), 150 * s * beeSize, 130 * s * beeSize, wob: 0.25, seed: 41), 0.35, soft: Int(40 * s))
+    p.wash(CGRect(x: bee.x - 220 * s * beeSize, y: bee.y - 220 * s * beeSize, width: 440 * s * beeSize, height: 440 * s * beeSize),
+           Wash(pig: RGB(1.0, 0.90, 0.58), pig2: RGB(1.0, 0.94, 0.70), mixScale: 40, density: 0.5, edge: 0, wobble: 0, gran: 0.1,
+                bloom: 0.3, bloomScale: 40, backrun: 0.5, backrunScale: 60 * Double(s), shade: 0, seed: 42, sparkle: 0,
+                densityFn: { x, y in
+                    let d = hypot(x - bxd, (y - byd + 20 * Double(s)) * 1.15) / brd * (0.9 + 0.2 * fbm(x / 50, y / 50, 43, 2))
+                    return exp(-pow(d / 0.85, 2) * 1.6)
+                })) { c in c.fill(CGRect(x: bee.x - 220 * s * beeSize, y: bee.y - 220 * s * beeSize, width: 440 * s * beeSize, height: 440 * s * beeSize)) }
     var stops: [(CGPoint, RGB)] = []
     for col in 0..<L.playCol {
         guard let pl = L.plant(at: col) else { continue }
@@ -1756,7 +1916,12 @@ func render(_ L: Layout, _ out: String) {
         stops.append((P(h.x, h.y - 98 * s * FS), colour(pl.kind)))
     }
     let start = P(L.cols[0] - (L.cols[1] - L.cols[0]) * 0.45, stops[0].0.y + 40 * s)
-    let trail = catmull([start] + stops.map { $0.0 } + [P(bee.x - 125 * s, bee.y + 38 * s)], 24)
+    // the last leg rises from the last flower in one easy arc and comes in level, straight into the bee's tail
+    let last = stops.last!.0
+    let tailEnd = P(beeTail.x - 6 * s, beeTail.y + 2 * s)
+    let rise = last.y - tailEnd.y
+    let leg = cubic(last, P(last.x - 40 * s, last.y - rise * 0.6), P(tailEnd.x - 130 * s, tailEnd.y + 14 * s), tailEnd, 60)
+    let trail = catmull([start] + stops.map { $0.0 }, 24) + leg.dropFirst()
     var lens: [CGFloat] = [0]
     for i in 1..<trail.count { lens.append(lens[i - 1] + hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y)) }
     let tb = poly(trail).boundingBoxOfPath.insetBy(dx: -60 * s, dy: -60 * s)
@@ -1805,7 +1970,7 @@ func render(_ L: Layout, _ out: String) {
     }
     // the note being played right now, bursting from the flower under the bee
     paintNote(p, P(nowHead.x + 118 * s * FS / 1.25, nowHead.y - 70 * s), colour(nowPl.kind), size: 1.2 * FS / 1.25, rot: 0.25, fade: 1.0, pair: false, seed: 99)
-    paintBee(p, bee, size: L.phone ? 1.3 : 1.35)
+    paintBee(p, bee, size: beeSize)
     paintForeground(p, L)
     p.paperBorder(seed: 808)
     paintUI(p, L)
@@ -1816,7 +1981,7 @@ func layout(_ w: CGFloat, _ h: CGFloat, phone: Bool) -> Layout {
     let n = phone ? 10 : 8
     let x0 = w * (phone ? 0.13 : 0.12), x1 = w * (phone ? 0.87 : 0.88)
     let cols = (0..<n).map { x0 + (x1 - x0) * CGFloat($0) / CGFloat(n - 1) }
-    let levels = phone ? (0..<5).map { h * (0.55 - 0.062 * CGFloat($0)) } : (0..<5).map { h * (0.575 - 0.077 * CGFloat($0)) }
+    let levels = phone ? (0..<5).map { h * (0.535 - 0.06 * CGFloat($0)) } : (0..<5).map { h * (0.575 - 0.077 * CGFloat($0)) }
     var plants: [Plant] = [
         Plant(col: 0, level: phone ? 1 : 0, kind: .tulip), Plant(col: 1, level: phone ? 3 : 2, kind: .daffodil), Plant(col: 2, level: 4, kind: .aster),
         Plant(col: 3, level: 1, kind: .tulip), Plant(col: 4, level: 3, kind: .bell), Plant(col: 5, level: 2, kind: .aster)]
