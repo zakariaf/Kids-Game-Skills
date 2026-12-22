@@ -336,29 +336,30 @@ final class Painter {
         ctx.restoreGState()
     }
 
-    /// Wool roving: long, soft, wavy fibres laid in loose drifts, clipped to
-    /// `path`. Each fibre is stroked wide-and-faint then narrow, so its edges
-    /// stay soft. This is what makes a large backdrop read as pressed wool.
-    func roving(_ path: CGPath, light: CGColor, dark: CGColor, count: Int) {
+    /// Fine fibre fuzz for big backdrops: many very short hairs at random
+    /// angles plus soft specks, evenly spread, clipped to `path`. No long
+    /// strands, so it never reads as streaks, creases or ripples.
+    func fuzz(_ path: CGPath, light: CGColor, dark: CGColor, amount: CGFloat = 1) {
         let bb = path.boundingBox
         ctx.saveGState(); ctx.addPath(path); ctx.clip()
         ctx.setLineCap(.round)
-        let lp = CGMutablePath(), dp = CGMutablePath()
-        for i in 0..<count {
-            let a = P(rng.r(bb.minX - 40, bb.maxX), rng.r(bb.minY, bb.maxY))
-            let ang = rng.r(-0.35, 0.35) + (i % 7 == 0 ? rng.r(-1.2, 1.2) : 0)
-            let L = rng.r(40, 120)
+        let lp = CGMutablePath(), dp = CGMutablePath(), sp = CGMutablePath()
+        let n = Int(bb.width * bb.height / 30 * amount)
+        for i in 0..<n {
+            let a = P(rng.r(bb.minX, bb.maxX), rng.r(bb.minY, bb.maxY))
+            let ang = rng.r(0, 2 * .pi), L = rng.r(1.2, 3.6)
             let b = add(a, P(cos(ang) * L, sin(ang) * L))
-            let nrm = P(-sin(ang), cos(ang))
-            let c1 = add(lerp(a, b, 0.33), mul(nrm, rng.r(-14, 14)))
-            let c2 = add(lerp(a, b, 0.66), mul(nrm, rng.r(-14, 14)))
-            let t = i % 4 == 0 ? dp : lp
-            t.move(to: a); t.addCurve(to: b, control1: c1, control2: c2)
+            let ctrl = add(lerp(a, b, 0.5), P(rng.r(-1.2, 1.2), rng.r(-1.2, 1.2)))
+            let t = i % 3 == 0 ? dp : lp
+            t.move(to: a); t.addQuadCurve(to: b, control: ctrl)
+            if i % 9 == 0 {
+                let r = rng.r(0.5, 1.1)
+                sp.addEllipse(in: CGRect(x: a.x - r, y: a.y - r, width: 2 * r, height: 2 * r))
+            }
         }
-        for (w, k) in [(16.0, 0.25), (9.0, 0.4), (4.0, 0.55)] as [(CGFloat, CGFloat)] {
-            ctx.addPath(lp); ctx.setStrokeColor(light.copy(alpha: light.alpha * k)!); ctx.setLineWidth(w); ctx.strokePath()
-            ctx.addPath(dp); ctx.setStrokeColor(dark.copy(alpha: dark.alpha * k)!); ctx.setLineWidth(w * 0.8); ctx.strokePath()
-        }
+        ctx.addPath(lp); ctx.setStrokeColor(light); ctx.setLineWidth(0.55); ctx.strokePath()
+        ctx.addPath(dp); ctx.setStrokeColor(dark); ctx.setLineWidth(0.5); ctx.strokePath()
+        ctx.addPath(sp); ctx.setFillColor(light); ctx.fillPath()
         ctx.restoreGState()
     }
 
@@ -578,24 +579,28 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
     let trayBottom: CGFloat = phone ? 944 : 988
     let margin: CGFloat = phone ? 150 : 70   // phone: landscape side safe area (~59 pt)
     let safeBottom: CGFloat = phone ? 53 : 24 // home-indicator inset (21 pt iPhone, 20 pt iPad)
-    let goR: CGFloat = phone ? 76 : 64        // play button: 60 pt / 107 pt across
+    let goR: CGFloat = phone ? 72 : 58        // play button: 57 pt / 97 pt across, inside the tray's stitched border
     let th: CGFloat = phone ? 144 : 80        // tray plank height: 57 pt iPhone / 67 pt iPad
-    let rowCY = (trayY + trayBottom) / 2      // tray row centred in the tray, above the home indicator
+    // tray row above the home indicator. iPad: centred in the tray. iPhone: the
+    // tray is docked full width to the bottom edge, the row sits just above the
+    // home-indicator inset.
+    let rowCY = phone ? 850 : (trayY + trayBottom) / 2
     precondition(rowCY + max(goR, th / 2) <= 1000 - safeBottom, "tray row in the home-indicator area")
     let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
 
     // Sky
     let sky = CGGradient(colorsSpace: sRGB, colors: [rgb(0x86BFD6), rgb(0xBADBE0), rgb(0xE9EFD9)] as CFArray, locations: [0, 0.5, 1])!
     ctx.drawLinearGradient(sky, start: P(0, 0), end: P(0, 560), options: [.drawsAfterEndLocation])
-    // phone: the sun sits further right and smaller, clear of the home button
-    let sun = phone ? P(600, 150) : P(margin + 250, 165)
-    let sk: CGFloat = phone ? 0.8 : 1
+    // phone: the sun sits in the open sky between the home button and the sign,
+    // clear of the left tree's crown
+    let sun = phone ? P(590, 106) : P(margin + 250, 165)
+    let sk: CGFloat = phone ? 0.82 : 1
     let glow = CGGradient(colorsSpace: sRGB, colors: [rgb(0xFFF4D0, 0.75), rgb(0xFFF4D0, 0)] as CFArray, locations: [0, 1])!
     ctx.drawRadialGradient(glow, startCenter: sun, startRadius: 0, endCenter: sun, endRadius: 420, options: [])
-    // the sky is a felt backdrop too: nap and pills over the whole sheet
+    // the sky is a felt backdrop too: a fine, even fibre fuzz (no long strands,
+    // which read as creases or ripples)
     let skyRect = pathOf(rrect(CGRect(x: 0, y: 0, width: W, height: 620), 0))
-    pt.roving(skyRect, light: rgb(0xFFFFFF, 0.11), dark: rgb(0x3E6E86, 0.05), count: Int(W * 620 / 1600))
-    pt.nap(skyRect, light: rgb(0xFFFFFF, 0.2), dark: rgb(0x2E5A6E, 0.08), amount: 0.4, pills: 0.12)
+    pt.fuzz(skyRect, light: rgb(0xFFFFFF, 0.16), dark: rgb(0x2E5A6E, 0.07), amount: 1.6)
 
     // Sun: felt disc, stitched rays, yarn spiral
     do {
@@ -620,7 +625,7 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         let poly = circlesUnion(P(c0.x, c0.y + 4 * k), cs)
         pt.felt(poly, rgb(0xFBF8F0), thick: 3, elev: 6, blur: 14, stitch: .running(rgb(0xA9C8D6)), inset: 9, fuzz: 0.55, shadowAlpha: 0.2)
     }
-    cloud(P(W * (phone ? 0.375 : 0.33), 250), 0.8)
+    if !phone { cloud(P(W * 0.33, 250), 0.8) }   // phone: no room beside the sign and dragged plank
     cloud(P(W * 0.73, 175), 1.0)
     cloud(P(W * (phone ? 0.9 : 0.93), 320), 0.62)
 
@@ -642,12 +647,34 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         ctx.addPath(pathOf(top.map { add($0, P(0, 4.6)) }, closed: false)); ctx.setStrokeColor(shade(col, 0.3, alpha: 0.6)); ctx.setLineWidth(3.2); ctx.strokePath()
         ctx.addPath(pathOf(top.map { add($0, P(0, 8.5)) }, closed: false)); ctx.setStrokeColor(shade(col, -0.12, alpha: 0.35)); ctx.setLineWidth(2.4); ctx.strokePath()
         pt.runningStitch(top.map { add($0, P(0, 17)) }, closed: false, on: 9, off: 17, thread, w: 2.2)
+        // felt layering: the sheet deepens in value toward its lower edge, where
+        // the next layer overlaps it
+        ctx.saveGState(); ctx.addPath(pathOf(poly)); ctx.clip()
+        let vg = CGGradient(colorsSpace: sRGB, colors: [shade(col, -0.45, alpha: 0), shade(col, -0.45, alpha: 0.12), shade(col, -0.5, alpha: 0.3)] as CFArray, locations: [0, 0.5, 1])!
+        ctx.drawLinearGradient(vg, start: P(0, base - amp + 20), end: P(0, base + 120), options: [.drawsAfterEndLocation])
+        ctx.restoreGState()
         return top
+    }
+    // a small appliqué bush (three felt bumps) stitched onto a hill
+    func tuft(_ b: CGPoint, _ k: CGFloat, _ col: CGColor) {
+        let bumps: [(CGPoint, CGFloat)] = [(P(b.x - 17 * k, b.y - 9 * k), 13 * k), (P(b.x, b.y - 15 * k), 17 * k), (P(b.x + 17 * k, b.y - 8 * k), 12 * k)]
+        let outline = circlesUnion(P(b.x, b.y - 8 * k), bumps, n: 120).map { P($0.x, min($0.y, b.y)) }
+        pt.felt(outline, col, thick: 3, elev: 4, blur: 7, stitch: .running(shade(col, 0.35)), inset: 5 * k, fuzz: 0.8, shadowAlpha: 0.28, nap: 0)
     }
     let hillDy: CGFloat = phone ? -38 : 0   // phone: the whole scene sits higher
     // far hill: a clean, light blue-green for atmospheric depth (no grey-teal)
-    _ = hill(base: 405 + hillDy, amp: 42, freq: 0.0042, phase: 1.3, col: rgb(0xA9D3C6), thread: rgb(0xD8EDE5), elev: 5)
-    _ = hill(base: 468 + hillDy, amp: 30, freq: 0.0061, phase: 4.0, col: rgb(0x7FB36E), thread: rgb(0xB9DAA2), elev: 7)
+    let farTop = hill(base: 405 + hillDy, amp: 42, freq: 0.0042, phase: 1.3, col: rgb(0xA9D3C6), thread: rgb(0xD8EDE5), elev: 5)
+    func yOn(_ top: Poly, _ x: CGFloat) -> CGFloat { top.min(by: { abs($0.x - x) < abs($1.x - x) })!.y }
+    // tiny, pale bushes on the far hill: depth through scale and value
+    for fx in stride(from: W * 0.08, to: W, by: W * (phone ? 0.13 : 0.17)) {
+        tuft(P(fx, yOn(farTop, fx) + 34), 0.55, rgb(0x8BBCAB))
+    }
+    let midTop = hill(base: 468 + hillDy, amp: 30, freq: 0.0061, phase: 4.0, col: rgb(0x7FB36E), thread: rgb(0xB9DAA2), elev: 7)
+    // appliqué bushes on the mid hill, including behind the bridge
+    for (fx, k) in [(0.12, 1.0), (0.37, 0.85), (0.47, 0.7), (0.58, 0.9), (0.66, 0.75), (0.9, 1.0)] as [(CGFloat, CGFloat)] {
+        let x = W * fx
+        tuft(P(x, yOn(midTop, x) + 62 + 14 * k), k, rgb(0x62984F))
+    }
 
     // Gorge between the cliffs: a real drop. The far wall of the ravine is felt
     // in shadow, in layers that get darker toward the water; both inner cliff
@@ -675,12 +702,15 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
             let edge = side > 0 ? gapL : gapR
             let layers: [(CGFloat, CGFloat, UInt32, UInt32)] = [(30, 0.36, 0x6E4632, 0x9A6E54), (16, 0.2, 0x95603F, 0xC08C68)]
             for (k, (w0, grow, col, th)) in layers.enumerated() {
-                var face: Poly = [P(edge - side * 40, cliffTop - 8), P(edge + side * (w0 - 4), cliffTop - 8)]
+                // flush with the lip down through the deck, so nothing pokes
+                // into the empty slots; the face only juts out below the deck
+                var face: Poly = [P(edge - side * 40, cliffTop - 8), P(edge - side * 2, cliffTop - 8)]
                 var y = cliffTop
                 while y < 1080 {
                     let t = y - cliffTop
+                    let ramp = max(0, min(1, (y - deckBottom - 6) / 40))
                     let j = 4 * sin(y * 0.06 + CGFloat(k) * 2 + side) + 2.5 * sin(y * 0.17 + side * 3)
-                    face.append(P(edge + side * (w0 + t * grow + j), y)); y += 7
+                    face.append(P(edge + side * ((w0 + t * grow + j) * ramp - 2 * (1 - ramp)), y)); y += 7
                 }
                 face.append(P(edge - side * 40, 1080))
                 pt.felt(face, rgb(col), thick: 4, elev: 6, blur: 12, stitch: .none, fuzz: 0.9, shadowAlpha: 0.45, nap: 0.6)
@@ -777,9 +807,11 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         // stitched details in the earth: yarn roots, felt pebbles
         let ex0 = min(far, edge) + 30, ex1 = max(far, edge) - 46
         var rx = ex0 + rng.r(20, 60)
+        var roots: [(CGFloat, CGFloat)] = []   // (x, lowest y) of each root, to keep pebbles off them
         while rx < ex1 {
             var root: Poly = []
-            let rl = depth * rng.r(0.18, 0.3)
+            let rl = depth * rng.r(0.13, 0.2)
+            roots.append((rx, cliffTop + 16 + rl))
             for k in 0...14 {
                 let t = CGFloat(k) / 14
                 root.append(P(rx + sin(t * 5 + rx) * 7 * t, cliffTop + 16 + t * rl))
@@ -793,7 +825,9 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         var px = ex0 + rng.r(10, 50)
         while px < ex1 {
             let py = cliffTop + depth * rng.r(0.3, 0.92)
-            if py < trayY - 14 {
+            // a pebble never sits at the tip of a root (that reads as a pebble on a string)
+            let nearRoot = roots.contains { abs($0.0 - px) < 48 && py < $0.1 + 46 }
+            if py < trayY - 14 && !nearRoot {
                 let prx = rng.r(11, 19)
                 let pcol = rgb(pebbleCols[Int(rng.r(0, 3.99))])
                 pt.felt(ellipse(P(px, py), prx, prx * rng.r(0.62, 0.8), n: 40, wob: 0.06, rot: rng.r(-0.4, 0.4)), pcol, thick: 2, elev: 3,
@@ -847,18 +881,6 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         pt.felt(top + [P(W + 30, 1080), P(-30, 1080)], rgb(0x8E5536), thick: 4, elev: 6, blur: 12, stitch: .none, fuzz: 0.8, shadowAlpha: 0.35)
         pt.runningStitch(top.map { add($0, P(0, 12)) }, closed: false, on: 10, off: 8, rgb(0xC98F68), w: 2.2)
     }
-    // Unit ticks: a faint stitched ruler on each bank, ending exactly at the lip,
-    // so the edge of the gap reads as a measuring mark.
-    for (edge, s) in [(gapL, CGFloat(1)), (gapR, CGFloat(-1))] {
-        var ticks: [(CGPoint, CGPoint)] = []
-        for k in 0..<3 {
-            let x = edge - s * (CGFloat(k) * u * 0.5 + 3)
-            let L: CGFloat = k == 0 ? 26 : 12
-            ticks.append((P(x, cliffTop + 34), P(x, cliffTop + 34 + L)))
-        }
-        pt.thread(ticks, rgb(0xFFF1D8, 0.7), 2.4)
-    }
-
     // Trees
     func tree(_ x: CGFloat, _ k: CGFloat, apples: Bool) {
         let trunk = rrect(CGRect(x: x - 15 * k, y: cliffTop - 150 * k, width: 30 * k, height: 154 * k), 10 * k)
@@ -905,23 +927,25 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         }
         pt.button(c0, r: 6.5 * k, rgb(0xF3C443), threadCol: rgb(0x8C5F45))
     }
-    flower(P(gapL - 62, cliffTop - 30), 0xF4A6B8, 0.9)
+    flower(P(gapL - 80, cliffTop - 30), 0xF4A6B8, 0.9)
     flower(P(gapL - 390, cliffTop - 26), 0xFFFFFF, 0.9)
     flower(P(gapR + 170, cliffTop - 28), 0xB79AE6, 1)
-    flower(P(gapR + 46, cliffTop - 24), 0xF4A6B8, 0.85)
+    flower(P(gapR + 68, cliffTop - 24), 0xF4A6B8, 0.85)
     if phone { flower(P(gapR + 420, cliffTop - 30), 0xFFFFFF, 1); flower(P(gapL - 520, cliffTop - 26), 0xF4A6B8, 0.9) }
 
     // Rope bridge frame: posts, sagging yarn handrail, hangers
     let postTop = deckTop - 175
-    let pL = gapL - 16, pR = gapR + 16
+    // posts stand back on the banks, so the end hangers, rings and planks all
+    // sit clear of them
+    let pL = gapL - 32, pR = gapR + 32
     let ropeA = P(pL, postTop + 10), ropeB = P(pR, postTop + 10)
     let ropeC = P(c, deckTop + 10)
     let rope = quadPts(ropeA, ropeC, ropeB, n: 80)
     func ropeY(_ x: CGFloat) -> CGFloat { rope.min(by: { abs($0.x - x) < abs($1.x - x) })!.y }
-    // Placed plank: 3. Its free end dips a little under the sheep's test.
-    let sag: CGFloat = 0.04
-    let p3 = P(gapL + 1, deckTop + sin(sag) * 1.5 * u)
-    func p3Top(_ x: CGFloat) -> CGFloat { p3.y + (x - (p3.x + 1.5 * u)) * tan(sag) }
+    // Placed plank: 3, seated level on the same baseline as the empty slots,
+    // so 3 + 4 = 7 reads as one continuous deck.
+    let p3 = P(gapL, deckTop)
+    func p3Top(_ x: CGFloat) -> CGFloat { p3.y }
     let hangCol = rgb(0xE6D6B4)
     for k in 0...7 {
         let x = gapL + CGFloat(k) * u
@@ -999,7 +1023,7 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         ctx.restoreGState()
     }
 
-    plank(3, p3, unit: u, h: ph, rot: sag, elev: 9)
+    plank(3, p3, unit: u, h: ph, elev: 9)
     // each hanger is tied to the placed plank with a yarn knot
     for k in 0...3 {
         let x = min(gapL + CGFloat(k) * u, gapL + 3 * u - 6)
@@ -1012,14 +1036,22 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
     // The friend: a wool sheep waiting on the bank, all four feet planted on the
     // grass and clear of the post, looking at the bridge.
     do {
-        let sx = gapL - 160, sy = cliffTop - 80
+        let sx = gapL - 180, sy = cliffTop - 100
         let dark = rgb(0x3E3A48)
-        // far legs (darker), then near legs; each ends in a hoof on the grass line
-        for (dx, near) in [(-34, false), (38, false), (-52, true), (20, true)] as [(CGFloat, Bool)] {
-            let col = near ? dark : shade(dark, -0.25)
-            let lx = sx + dx + (near ? 0 : 6)
-            pt.felt(rrect(CGRect(x: lx, y: sy + 20, width: 18, height: cliffTop - 6 - sy - 20), 8), col, thick: 2, elev: near ? 6 : 4, stitch: .none, fuzz: 0)
-            pt.felt(ellipse(P(lx + 9, cliffTop - 6), 13, 6.5, n: 40), shade(dark, -0.35), thick: 1, elev: 2, fuzz: 0)
+        // far legs (a lighter, cooler grey so they stay separate), then near legs;
+        // each is its own stitched felt strip with a lit edge and a hoof with a
+        // cuff of thread on the grass line
+        for (dx, near) in [(-30, false), (44, false), (-56, true), (16, true)] as [(CGFloat, Bool)] {
+            let col = near ? dark : rgb(0x5E596C)
+            let lx = sx + dx
+            let leg = CGRect(x: lx, y: sy + 20, width: 20, height: cliffTop - 10 - sy - 20)
+            pt.felt(rrect(leg, 8), col, thick: 3, elev: near ? 6 : 4, stitch: .running(rgb(near ? 0x9C95AC : 0xB2ACC0)), inset: 4.5, fuzz: 0)
+            ctx.setLineCap(.round)
+            ctx.move(to: P(leg.minX + 3.2, leg.minY + 44)); ctx.addLine(to: P(leg.minX + 3.2, leg.maxY - 6))
+            ctx.setStrokeColor(shade(col, 0.4, alpha: 0.7)); ctx.setLineWidth(2.2); ctx.strokePath()
+            let hoof = ellipse(P(lx + 10, cliffTop - 8), 13, 7, n: 40)
+            pt.felt(hoof, shade(dark, -0.4), thick: 2, elev: 2, fuzz: 0)
+            pt.runningStitch(quadPts(P(lx + 1, cliffTop - 13), P(lx + 10, cliffTop - 16), P(lx + 19, cliffTop - 13), n: 10), closed: false, on: 3.5, off: 2, rgb(0xCFC8DA), w: 2)
         }
         let blobs: [(CGPoint, CGFloat)] = (0..<11).map { i in
             let a = CGFloat(i) / 11 * 2 * .pi
@@ -1069,43 +1101,19 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         pt.runningStitch(smile, closed: false, on: 3.2, off: 1.2, rgb(0xF2B3C0), w: 2.4)
     }
 
-    // Tray
-    let trayX0: CGFloat = phone ? 120 : 20
-    // Light, slightly cool cream linen on a deep shadow, so the tray lifts off
-    // the dark earth as its own layer.
-    let trayRect = CGRect(x: trayX0, y: trayY, width: W - 2 * trayX0, height: trayBottom - trayY)
+    // Tray: a cream felt panel on a deep shadow, so it lifts off the dark earth
+    // as its own layer. iPhone: docked full width to the bottom edge (its sides
+    // and bottom run off screen), so no strip of earth shows around it.
+    let trayRect = phone ? CGRect(x: -40, y: trayY, width: W + 80, height: 1060 - trayY)
+                         : CGRect(x: 20, y: trayY, width: W - 40, height: trayBottom - trayY)
     let trayPoly = rrect(trayRect, 40)
-    let linen = rgb(0xF8F3E6)
-    pt.felt(trayPoly, linen, thick: 7, elev: 20, blur: 36, stitch: .none, shadowAlpha: 0.62, nap: 0.35)
-    do { // linen weave: fine warp and weft threads plus a few thicker slubs
-        ctx.saveGState(); ctx.addPath(pathOf(trayPoly)); ctx.clip()
-        let wd = CGMutablePath(), wl = CGMutablePath(), slub = CGMutablePath()
-        var x = trayRect.minX
-        while x < trayRect.maxX {
-            let t = rng.f() < 0.4 ? wd : wl
-            t.move(to: P(x, trayRect.minY)); t.addLine(to: P(x + rng.r(-3, 3), trayRect.maxY)); x += rng.r(6, 12)
-        }
-        var y = trayRect.minY
-        while y < trayRect.maxY {
-            let t = rng.f() < 0.4 ? wd : wl
-            t.move(to: P(trayRect.minX, y)); t.addLine(to: P(trayRect.maxX, y + rng.r(-3, 3))); y += rng.r(6, 12)
-        }
-        for _ in 0..<Int(trayRect.width * trayRect.height / 2600) {
-            let q = P(rng.r(trayRect.minX, trayRect.maxX), rng.r(trayRect.minY, trayRect.maxY))
-            slub.move(to: q); slub.addLine(to: add(q, P(rng.r(14, 40), rng.r(-0.6, 0.6))))
-        }
-        ctx.addPath(wd); ctx.setStrokeColor(rgb(0x6E5634, 0.07)); ctx.setLineWidth(1.1); ctx.strokePath()
-        ctx.addPath(wl); ctx.setStrokeColor(rgb(0xFFFFFF, 0.13)); ctx.setLineWidth(1.1); ctx.strokePath()
-        ctx.setLineCap(.round)
-        ctx.addPath(slub); ctx.setStrokeColor(rgb(0x8A6E46, 0.13)); ctx.setLineWidth(1.6); ctx.strokePath()
-        ctx.restoreGState()
-    }
+    pt.felt(trayPoly, rgb(0xF5EDDB), thick: 7, elev: 20, blur: 36, stitch: .none, shadowAlpha: 0.62, nap: 1.1)
     pt.blanketStitch(trayPoly, spacing: 12, depth: 12, rgb(0xC0563F), w: 2.6)
     pt.runningStitch(rrect(trayRect.insetBy(dx: 22, dy: 22), 24), on: 10, off: 7, rgb(0xC4AB80), w: 2.4)
 
     // Planks in the tray at the SAME unit length as the bridge, with the empty
     // pocket the 4 came from. Everything clears the side and bottom safe areas.
-    let goC = P(phone ? W - margin - 16 - goR : trayRect.maxX - 36 - goR, rowCY)
+    let goC = P(phone ? W - margin - 16 - goR : trayRect.maxX - 46 - goR, rowCY)
     let trayItems: [Int] = [5, 4, 2, 1]
     let pocketIndex = 1
     let availL = phone ? margin + 18 : trayRect.minX + 48
@@ -1120,12 +1128,15 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         if i == pocketIndex {
             let pr = CGRect(x: tx, y: rowY, width: CGFloat(n) * u, height: th)
             let pp = pathOf(rrect(pr, min(th, u) * 0.28))
-            pt.fill(pp, rgb(0xE6DCC6))
-            ctx.saveGState(); ctx.addPath(pp); ctx.clip()   // sunken pocket: soft inner shadow on the top-left
-            ctx.setShadow(offset: CGSize(width: 3 * S, height: -5 * S), blur: 9 * S, color: rgb(0x5A4228, 0.45))
-            ctx.addRect(pr.insetBy(dx: -40, dy: -40)); ctx.addPath(pp); ctx.setFillColor(rgb(0xE6DCC6)); ctx.fillPath(using: .evenOdd)
+            let pocketCol = rgb(0xD9C8A6)   // a darker felt inset than the tray
+            pt.fill(pp, pocketCol)
+            pt.nap(pp, light: rgb(0xFFF6E2, 0.22), dark: rgb(0x7A5E3A, 0.16), amount: 0.8, pills: 0.5)
+            ctx.saveGState(); ctx.addPath(pp); ctx.clip()   // sunken pocket: clear inner shadow on the top-left
+            ctx.setShadow(offset: CGSize(width: 4 * S, height: -7 * S), blur: 12 * S, color: rgb(0x4A3420, 0.7))
+            ctx.addRect(pr.insetBy(dx: -40, dy: -40)); ctx.addPath(pp); ctx.setFillColor(pocketCol); ctx.fillPath(using: .evenOdd)
             ctx.restoreGState()
-            pt.runningStitch(rrect(pr.insetBy(dx: 7, dy: 7), min(th, u) * 0.24), on: 8, off: 6, rgb(0xA88B60), w: 2.6)
+            ctx.addPath(pp); ctx.setStrokeColor(rgb(0x6E5534, 0.45)); ctx.setLineWidth(2); ctx.strokePath()
+            pt.runningStitch(rrect(pr.insetBy(dx: 9, dy: 9), min(th, u) * 0.24), on: 8, off: 6, rgb(0x8E6E44), w: 2.6)
         } else {
             plank(n, P(tx, rowY), unit: u, h: th, rot: CGFloat(i % 2 == 0 ? 1 : -1) * 0.006, elev: 7)
         }
@@ -1152,11 +1163,12 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         pt.thread([(g(26, 28), g(18, 22)), (g(26, 28), g(18, 34))], cream, 3 * k)
     }
 
-    // The dragged plank: 4, lifted. Scaled up 10%, with a big, soft fabric
-    // shadow offset down-right that stays attached to the plank (no hard box).
-    let lift: CGFloat = 1.1
+    // The dragged plank: 4, lifted. Scaled up only 4%, so its cells still match
+    // the slot pitch by eye, with a big, soft fabric shadow offset down-right
+    // that stays attached to the plank (no hard box).
+    let lift: CGFloat = 1.04
     let dragUnit = u * lift, dragH = ph * lift
-    let dragC = P(gapL + 4.3 * u, deckTop - 185)
+    let dragC = P(gapL + 4.3 * u, deckTop - (phone ? 180 : 185))
     let dragRot: CGFloat = -0.06
     let dragRect = CGRect(x: dragC.x - 2 * dragUnit, y: dragC.y - dragH / 2, width: 4 * dragUnit, height: dragH)
     do {
@@ -1200,7 +1212,8 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
     // iPad: digit over the dots. iPhone (short landscape): a wide sign, digit
     // beside the dots, so both can be big (digit 1.4x, dots ~19 pt across).
     do {
-        let bw: CGFloat = phone ? 650 : 330, bh: CGFloat = phone ? 156 : 196, by: CGFloat = phone ? 30 : 50
+        // phone: hung lower, so its ropes show above it and it does not float
+        let bw: CGFloat = phone ? 650 : 330, bh: CGFloat = phone ? 146 : 196, by: CGFloat = phone ? 62 : 50
         let board = CGRect(x: c - bw / 2, y: by, width: bw, height: bh)
         let hang: CGFloat = phone ? 150 : 70
         pt.yarn([P(c - hang, -10), P(board.minX + 34, by + 14)], rgb(0xE9DCC0), w: 6)
@@ -1209,9 +1222,9 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
         pt.button(P(board.minX + 34, by + 18), r: 10, rgb(0xE25A53), threadCol: cream)
         pt.button(P(board.maxX - 34, by + 18), r: 10, rgb(0xE25A53), threadCol: cream)
         let dr: CGFloat = phone ? 25 : 15, dsp: CGFloat = phone ? 62 : 41
-        let digitC = phone ? P(board.minX + 104, by + bh / 2 + 2) : P(c, by + 80)
+        let digitC = phone ? P(board.minX + 104, by + bh / 2 + 2) : P(c, by + 84)
         let dotsC = phone ? P(board.minX + 200 + 3 * dsp + dr, by + bh / 2 + 4) : P(c, by + 158)
-        pt.digit("7", digitC, size: phone ? 130 : 100, ink)
+        pt.digit("7", digitC, size: phone ? 126 : 142, ink)
         if phone {   // a stitched divider between the goal and its dots
             pt.runningStitch([P(board.minX + 180, by + 34), P(board.minX + 180, by + bh - 30)], closed: false, on: 7, off: 5, rgb(0xD9B9A0), w: 2.4)
         }
@@ -1222,8 +1235,9 @@ func render(pxW: Int, pxH: Int, out: String, phone: Bool) {
                 let yc = rgb(plankCol[3]!)
                 pt.felt(ellipse(q, dr, dr, n: 48), yc, thick: 3, elev: 4, stitch: .none, fuzz: 0)
                 pt.runningStitch(ellipse(q, dr * 0.62, dr * 0.62, n: 30), on: 3.5, off: 2.2, shade(yc, -0.45), w: 2)
-            } else {
-                pt.runningStitch(ellipse(q, dr - 1.5, dr - 1.5, n: 48), on: 4.5, off: 3, rgb(0xB3A688), w: 2.4)
+            } else {   // an empty place: a darker felt dimple ringed in clear stitches
+                pt.fill(pathOf(ellipse(q, dr - 1, dr - 1, n: 48)), rgb(0xE6D9BE))
+                pt.runningStitch(ellipse(q, dr - 1.5, dr - 1.5, n: 48), on: 4.5, off: 2.6, rgb(0x7E6A4C), w: 2.8)
             }
         }
     }
