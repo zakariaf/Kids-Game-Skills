@@ -57,7 +57,7 @@ Critically damped (`z >= 1`): `1 - exp(-w t) (1 + w t)`.
 | Snappy limb pop | 0.34-0.36 | 0.45-0.52 | legs (0.34, 0.52), arms (0.36, 0.45) growing out at birth |
 | Body landing settle | 0.36 | 0.40 | squash settling after a landing |
 | Soft swell | 0.42-0.46 | 0.52 | body puffing up (0.46, 0.52), a rosette opening (0.42, 0.52), a figure rising on its stand |
-| Release of a press | 0.40 | 0.36 | a pressed tub springing back, bouncy on purpose |
+| Release of a press | 0.40 | 0.36 | a pressed button or prop springing back, bouncy on purpose |
 | Something standing up | 0.50-0.62 | 0.58-0.62 | sheets of scenery (0.50, 0.62), arches (0.62, 0.62) |
 | A flight to the centre | 0.55 | 0.74 | the book flying from its toy, little overshoot |
 | Slosh after a knock | 0.62 | 0.13 | `springKick`, many visible swings |

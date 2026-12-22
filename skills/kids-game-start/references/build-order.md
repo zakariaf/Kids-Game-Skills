@@ -36,7 +36,7 @@ Steps 2 and 3 are one design phase; steps 5 to 8 are the build phase; step 9 is 
 - Inputs: the concept, the first-minutes script, the styles-used registry, the five style axes.
 - Work: one look agent per style, each rendering the SAME named scenes (for example the main place on a large tablet in landscape, a second place, a night or alternate state on a phone in portrait, a close-up of the main character, the learning moment, the main menu or chooser) at real device pixel sizes, criticising each image harshly and improving over at least three rounds (four in the worked example). In parallel: an engine prototype (pure, tested logic for the core verb, fed generated adversarial input) and a motion prototype (timelines in ms, rendered as frame strips).
 - Artefact: per look: name, pitch, images, palette, techniques, reusable source files, and a forced weaknesses field.
-- Gate: at least three looks; each pair differs on at least three of the five axes; none is in styles-used.
+- Gate: at least three looks; each pair differs on at least three of the five axes; none was shipped before; any close to an explored entry states its difference.
 - Owner: `art-direction` (method), `code-made-art` (drawing), `motion-and-character-life` and `game-engine-architecture` (the parallel prototypes), `multi-agent-game-build` (running them).
 - Common failure: three looks that are one look in three palettes; stopping at "good for code-made art".
 - Worked example: five explore agents in parallel (three looks, engine, motion); about 1-2 hours for the whole design phase.
@@ -94,11 +94,11 @@ Steps 2 and 3 are one design phase; steps 5 to 8 are the build phase; step 9 is 
 - Artefact: verdicts with severities (blocker, visible, polish) and a logged score trajectory.
 - Gate: no blocker and no visible problem, or the round cap is reached and the remaining problems are returned, not hidden. Cap: 3 rounds for polish, 2 for a finish pass.
 - Owner: `render-judge-fix-loop`.
-- Worked example: scores stalled around 8-9 for art and 7-8.4 for motion; the motion judge was the strictest and last to pass; every repair introduced a regression a later judge found. Polish took more than 8 hours.
+- Worked example: scores stalled around 8-9 for art and 7-8.4 for motion; the motion judge was the strictest judge; it never passed (7, 8, 7, then 8.4 in the finish pass); the loop ended at the round cap and its remaining visible problems were returned; every repair introduced a regression a later judge found. Polish took more than 8 hours.
 
 ### 10. Done
 - Update the honest status in `DESIGN.md`.
-- Add the shipped look to the styles-used registry (`art-direction`) and the game to the games-made registry (`child-game-concept`), so the next game starts elsewhere.
+- Add the shipped look to the owner's styles-used registry (`art-direction`) and the game to their games-made registry (`child-game-concept`), both kept outside the skill folder, so the next game starts elsewhere.
 - Turn each judge finding into a numbered acceptance check so it cannot come back.
 
 ## What can run in parallel, what cannot

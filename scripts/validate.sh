@@ -10,6 +10,11 @@
 #   3. skills.json and .claude-plugin/marketplace.json list exactly the skill folders
 #   4. size limits: images (jpg/jpeg/png) at most 1 MB each, any other file at most 256 KB
 #   5. every shell script parses (bash -n)
+#   6. privacy: no email address, no home-folder or temp-folder path in any tracked text file, and no
+#      word from the banned-words file (one word per line; default ~/.kids-game-skills/banned-words.txt,
+#      or the file named by KGS_BANNED_WORDS_FILE; the list itself is never committed)
+#   7. skills: every SKILL.md has the same frontmatter keys, a description of at most 300 characters
+#      that equals its skills.json description, and at most 300 lines
 # Prints one line per problem and ends with RESULT: PASS or RESULT: FAIL (<n> problems).
 set -euo pipefail
 
@@ -135,6 +140,76 @@ done < <(find . -type f -not -path './.git/*' -print0)
 while IFS= read -r -d '' sh; do
   bash -n "$sh" 2>/dev/null || fail "$sh [script] bash -n failed"
 done < <(find . -name '*.sh' -not -path './.git/*' -print0)
+
+# 6. Privacy ---------------------------------------------------------------------
+# Patterns are split so this file does not match itself.
+home_pat='/'"Users"'/'
+tmp_pat='/private'"/tmp"
+email_pat='[A-Za-z0-9._%+-]+''@''[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  tracked() { git ls-files -z; }
+else
+  tracked() { find . -type f -not -path './.git/*' -print0; }
+fi
+while IFS= read -r -d '' f; do
+  [[ -f "$f" ]] || continue
+  grep -Iq . "$f" 2>/dev/null || continue          # skip binary and empty files
+  while IFS= read -r hit; do fail "$f:${hit%%:*} [privacy] email address"; done \
+    < <(grep -nEo "$email_pat" "$f" || true)
+  while IFS= read -r hit; do fail "$f:${hit%%:*} [privacy] home-folder path"; done \
+    < <(grep -nF "$home_pat" "$f" || true)
+  while IFS= read -r hit; do fail "$f:${hit%%:*} [privacy] temp-folder path"; done \
+    < <(grep -nF "$tmp_pat" "$f" || true)
+done < <(tracked)
+banned_file="${KGS_BANNED_WORDS_FILE:-$HOME/.kids-game-skills/banned-words.txt}"
+if [[ -f "$banned_file" ]]; then
+  while IFS= read -r word; do
+    [[ -z "$word" || "$word" == \#* ]] && continue
+    while IFS= read -r -d '' f; do
+      [[ -f "$f" ]] || continue
+      grep -Iqi -F -- "$word" "$f" 2>/dev/null && fail "$f [privacy] contains a banned word (see $banned_file)"
+    done < <(tracked)
+  done < "$banned_file"
+else
+  echo "note: no banned-words file at $banned_file; banned-word check skipped"
+fi
+
+# 7. Skill shape ------------------------------------------------------------------
+if command -v python3 >/dev/null 2>&1; then
+  while IFS= read -r line; do fail "$line"; done < <(python3 -I - <<'PY'
+import glob, json, re
+cat = {}
+try:
+    for s in json.load(open("skills.json")).get("skills", []):
+        cat[s["path"].split("/")[-1]] = s.get("description", "")
+except Exception as e:
+    print(f"skills.json [catalogue] cannot read descriptions: {e}")
+keysets = {}
+for path in sorted(glob.glob("skills/*/SKILL.md")):
+    name = path.split("/")[1]
+    text = open(path, encoding="utf-8").read()
+    lines = text.splitlines()
+    if len(lines) > 300:
+        print(f"{path} [length] {len(lines)} lines, limit 300")
+    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    if not m:
+        continue
+    front = m.group(1)
+    keysets[path] = tuple(sorted(re.findall(r"(?m)^([A-Za-z_-]+):", front)))
+    d = re.search(r'(?m)^description:\s*"(.*)"\s*$', front)
+    desc = d.group(1) if d else ""
+    if len(desc) > 300:
+        print(f"{path} [description] {len(desc)} characters, limit 300")
+    if name in cat and cat[name] != desc:
+        print(f"{path} [description] differs from skills.json")
+if keysets:
+    common = max(set(keysets.values()), key=list(keysets.values()).count)
+    for path, keys in keysets.items():
+        if keys != common:
+            print(f"{path} [frontmatter] keys {list(keys)} differ from the usual {list(common)}")
+PY
+)
+fi
 
 echo "Checked ${#folders[@]} skills."
 if (( problems == 0 )); then

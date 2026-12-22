@@ -9,7 +9,8 @@ more different from each other, are the most welcome.
 - **Craft and method** for making the game itself: concept, child and age-band design, art
   direction, code-made art, shaders and rendering, motion, sound and voice, engine, performance,
   and the multi-agent process (design doc, prototypes, render-judge-fix loops).
-- **Your finished game in the registries.** Add its concept to
+- **Your finished game in the registries.** Your own registries outside the skill folder already
+  keep it for your next game. To share it with everyone, add its concept to
   `skills/child-game-concept/references/games-made.md` and its look to
   `skills/art-direction/references/styles-used.md`, so the next game steers clear of both.
 - **New worked examples in a different style.** A second or third worked example in a look unlike
@@ -50,7 +51,7 @@ skills that own adjacent topics; `## Rules that must hold` (numbered, each with 
 ## Before opening a pull request
 
 ```bash
-scripts/validate.sh                        # must end with RESULT: PASS
+scripts/validate.sh                        # must end with RESULT: PASS (includes the privacy and skill-shape checks)
 claude plugin validate . --strict          # plugin + marketplace manifests
 ```
 

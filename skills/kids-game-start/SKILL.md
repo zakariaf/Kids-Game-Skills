@@ -15,7 +15,7 @@ A beautiful children's game is not one clever idea; it is a chain of small artef
 1. **Child first.** Every choice is judged by what a child of the target band sees, hears and can do in the first minute, the tenth and tomorrow. The age band (3-5 or 6-9) is fixed before the concept is pitched, and its rules come from `child-game-concept` as named constants the code and tests share.
    Why: in the worked example, the problems that mattered most (a resting palm blocking play, frantic tapping flooding the screen, a touch that did nothing) were child problems that no unit test asked about.
 
-2. **Variety pledge.** Before the look is chosen, render at least three looks that differ on at least three of the five style axes (medium or material, light, shape language, palette strategy, space or camera), and reject any look already in the styles-used registry owned by `art-direction`. A worked example is never a default.
+2. **Variety pledge.** Before the look is chosen, render at least three looks that differ on at least three of the five style axes (medium or material, light, shape language, palette strategy, space or camera), and reject any look already shipped (an S entry in the styles-used registry owned by `art-direction`); a look close to an explored entry or concept mockup needs a stated difference. A worked example is never a default.
    Why: a skill library that shows one finished game pulls every new game towards that game. The registry and the three-look rule are the counterweight.
 
 3. **Honesty.** Every report and the design doc say what ran, what was seen, what was not checked and what still falls short. Proven and guidance are labelled apart: the 3-5 rules were proven by one built iPad and iPhone game; most 6-9 rules are guidance; frame times measured on a Mac are a lower bound, never device performance; sound judged by measurement and an AI listener is not a person listening.
@@ -47,13 +47,13 @@ A beautiful children's game is not one clever idea; it is a chain of small artef
    - Age band: ask if not given; 3-5 is the proven band, 6-9 is guidance.
    - Business and infrastructure: out of scope here; the owner's own skills handle them.
 2. **Check tools** (`references/new-project-checklist.md` step 2): Xcode with a Swift 6 toolchain; `ffmpeg` (films for motion review, audio decoding); optional XcodeGen (generate the project instead of hand-editing it); optional audio-capable model for the blind-listener protocol; optional voice provider (its terms are an owner decision). Report anything missing and what it blocks.
-3. **Set up the empty folder** with `references/new-project-checklist.md`: tree, `DESIGN.md` stub, styles-avoided and games-made sections copied from the registries, `.gitignore`, first commit.
+3. **Set up the empty folder** with `references/new-project-checklist.md`: tree, `DESIGN.md` stub, styles-avoided and games-made sections copied from the registries (the seed in the skill plus the owner's own registry), `.gitignore`, first commit.
 4. **Run the pipeline** in `references/build-order.md`, handing each step to its owning skill. Summary:
 
 | # | Step | Artefact | Gate to pass | Owning skill |
 |---|---|---|---|---|
 | 1 | Concept | >= 6 pitches, then one picked concept with learning goal, core verb, first-minutes script, age-band constants | Owner picks; novelty check against games made | `child-game-concept` |
-| 2 | Looks | >= 3 looks rendered as the same scenes at real device sizes, each with a weaknesses field | Differ on >= 3 of 5 axes; none in styles-used | `art-direction`, `code-made-art` |
+| 2 | Looks | >= 3 looks rendered as the same scenes at real device sizes, each with a weaknesses field | Differ on >= 3 of 5 axes; none shipped before; explored ones only with a stated difference | `art-direction`, `code-made-art` |
 | 3 | Look pick and art bible | Scores /60 with frame observations, graft table, art bible | Owner picks the look | `art-direction` |
 | 4 | Design doc | `DESIGN.md` parts A (design), B (file contract), C (numbered acceptance checks), honest status | Critics (child, art, engineer) find no confirmed blocker; reviser applied fixes | `game-design-doc` |
 | 5 | Skeleton | Whole tree, every signature, stub bodies | Builds and tests run green | `game-engine-architecture`, `multi-agent-game-build` |
@@ -61,7 +61,7 @@ A beautiful children's game is not one clever idea; it is a chain of small artef
 | 7 | Parallel streams | Owned files per stream (engine, look, motion, art bake, sound, voice, scenes, app shell, review tool) | Each stream's own checks run; tree compiles after each save | craft skills, `multi-agent-game-build` |
 | 8 | Integration | One agent owns the whole tree; every acceptance check marked passed, failed or not checked | Zero warnings; all shots rendered and opened; rotation and soak loops survive | `multi-agent-game-build`, `game-engine-architecture` |
 | 9 | Judge loops | Verdicts from art, child, motion, engineer (and sound) judges; repair between rounds | No blocker and no visible problem, or round cap reached with remaining problems listed | `render-judge-fix-loop` |
-| 10 | Done | Honest status updated; new look added to styles-used, new game to games-made | Definition of done below | this skill |
+| 10 | Done | Honest status updated; new look added to the owner's styles-used registry, new game to their games-made registry | Definition of done below | this skill |
 
 5. **Route side questions** with the table in `references/routing.md`. If a request is a single craft step (a shader, a sound, one animation), go straight to that skill.
 6. **When a step fails its gate,** go back one step, not to the start: a failed hero gate is fixed in the look and engine streams, not by repicking the concept. Two failed rounds at the same gate mean a structural cause; look for it before a third round.
@@ -95,13 +95,13 @@ Where one of these touches play (a parental gate before a purchase, a sign-in sc
 
 - [ ] Assumptions stated at the start, including stack and age band; owner asked only for the three owner decisions.
 - [ ] Concept picked by the owner from >= 6 pitches; novelty check against the games-made registry passed.
-- [ ] >= 3 looks rendered as the same scenes; they differ on >= 3 of 5 axes; none is in styles-used; owner picked one.
+- [ ] >= 3 looks rendered as the same scenes; they differ on >= 3 of 5 axes; none was shipped before, and any close to an explored look states its difference; owner picked one.
 - [ ] `DESIGN.md` has parts A, B, C, an honest status line, open points, and every out-of-scope seam marked with the neutral line.
 - [ ] Skeleton compiled before any stream started; hero gate passed before streams tuned looks.
 - [ ] Integration report lists every acceptance check as passed, failed or not checked (with why).
 - [ ] Judge loops ended with no blocker or visible problem, or at the round cap with the remaining problems written down, not hidden.
 - [ ] Every claim about device performance, real-child play or human listening is either measured on that target or labelled as not yet checked.
-- [ ] The shipped look is added to the styles-used registry and the game to the games-made registry, so the next game differs.
+- [ ] The shipped look is added to the owner's styles-used registry and the game to their games-made registry (outside the skill folder), so the next game differs.
 
 ## Anti-patterns
 

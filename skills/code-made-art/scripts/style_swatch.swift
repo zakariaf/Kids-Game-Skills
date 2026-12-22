@@ -13,6 +13,8 @@
 // Only the recipe changes. Add your own recipe to `recipes` to try a new look.
 // `paper-cut` is the worked example's look and is listed as USED: it is here for comparison, not to copy.
 //
+// Checks: something drew, enough distinct colours, and the face reads (pupils and mouth have WCAG contrast of
+// at least 2.0 against what is right behind them).
 // Prints `RESULT: PASS (0 problems)` or `RESULT: FAIL (<n> problems)`. Exit 0 pass, 1 fail, 2 usage error.
 // macOS only (CoreGraphics, CoreText, ImageIO). Deterministic: the same recipe always gives the same picture.
 import CoreGraphics
@@ -189,6 +191,8 @@ let recipes: [Recipe] = [
 final class Swatch {
     let c: CGContext, w: Int, h: Int, u: CGFloat = 1, recipe: Recipe
     var rng: RNG
+    /// Face features to check: the feature's box and a point just behind it (eye white or body).
+    var face: [(name: String, box: CGRect, behind: CGPoint)] = []
     init(_ r: Recipe, _ w: Int, _ h: Int) {
         recipe = r; self.w = w; self.h = h; rng = RNG(r.name)
         c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -362,15 +366,20 @@ final class Swatch {
         // a creature from parameters: body, two eyes with pupils, one mouth
         let body = CGPoint(x: W * 0.72, y: base + 125)
         material(blob(body, 150, 120, &rng), recipe.pigments[2], lift: 12, ink: recipe.ink)
-        let white = Ramp3(0xC9CFE0, 0xF7F6F0, 0xFFFFFF), dark = Ramp3(0x101828, 0x1E2A3A, 0x3A4A66)
+        // face ink: dark on light looks; neon draws everything as light lines on a dark ground, the face too
+        let white = Ramp3(0xC9CFE0, 0xF7F6F0, 0xFFFFFF)
+        let dark = recipe.finish == .neon ? Ramp3(0x6A7AA8, 0xDDE6FF, 0xFFFFFF) : Ramp3(0x101828, 0x1E2A3A, 0x3A4A66)
         for sx in [-1.0, 1.0] as [CGFloat] {
             let e = body + CGPoint(x: sx * 48, y: 36)
             material(CGPath(ellipseIn: CGRect(x: e.x - 30, y: e.y - 34, width: 60, height: 68), transform: nil), white, lift: 2, ink: recipe.ink)
-            material(CGPath(ellipseIn: CGRect(x: e.x - 12, y: e.y - 16, width: 26, height: 30), transform: nil), dark, lift: 0, ink: recipe.ink)
+            let pupil = CGRect(x: e.x - 12, y: e.y - 16, width: 26, height: 30)
+            material(CGPath(ellipseIn: pupil, transform: nil), dark, lift: 0, ink: recipe.ink)
+            face.append((sx < 0 ? "left pupil" : "right pupil", pupil, e + CGPoint(x: 0, y: 25)))
         }
         let mouth = CGMutablePath(); mouth.move(to: body + CGPoint(x: -34, y: -38)); mouth.addQuadCurve(to: body + CGPoint(x: 34, y: -38), control: body + CGPoint(x: 0, y: -78))
         mouth.addQuadCurve(to: body + CGPoint(x: -34, y: -38), control: body + CGPoint(x: 0, y: -52)); mouth.closeSubpath()
         material(mouth, dark, lift: 0, ink: recipe.ink)
+        face.append(("mouth", mouth.boundingBoxOfPath, body + CGPoint(x: -85, y: -45)))
         // ramp stops, top right: shadow / base / light of every pigment
         for (i, r) in ([recipe.ground] + recipe.pigments).enumerated() {
             for (j, col) in [r.shadow, r.base, r.light].enumerated() {
@@ -396,8 +405,15 @@ final class Swatch {
 
 // MARK: checks and files
 
-/// A swatch fails if it is nearly one flat colour (nothing drew) or has fewer than 6 distinct colour buckets.
-func problems(_ img: CGImage, _ r: Recipe) -> [String] {
+func luminance(_ b: UInt8, _ g: UInt8, _ r: UInt8) -> Double {
+    func lin(_ v: UInt8) -> Double { let c = Double(v) / 255; return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+}
+let minFaceContrast = 2.0   // WCAG contrast ratio of pupil and mouth ink against what is right behind them
+
+/// A swatch fails if it is nearly one flat colour (nothing drew), has fewer than 6 distinct colour buckets,
+/// or a face feature does not stand out from what is behind it.
+func problems(_ img: CGImage, _ r: Recipe, face: [(name: String, box: CGRect, behind: CGPoint)]) -> [String] {
     let w = img.width, h = img.height
     let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                       bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
@@ -412,6 +428,20 @@ func problems(_ img: CGImage, _ r: Recipe) -> [String] {
     var out: [String] = []
     if Double(differ) / Double(w * h / 4) < 0.15 { out.append("FAIL \(r.name) [empty] less than 15 % of the swatch differs from the backdrop. Fix: check the filter returns a closed path.") }
     if buckets.count < 6 { out.append("FAIL \(r.name) [flat] only \(buckets.count) colour buckets. Fix: check the ramps and the material.") }
+    // CG y runs up, bitmap rows run down
+    func lum(_ x: Int, _ y: Int) -> Double { let i = ((h - 1 - y) * w + x) * 4; return luminance(d[i], d[i + 1], d[i + 2]) }
+    for f in face {
+        var behind = 0.0
+        for dy in -2...2 { for dx in -2...2 { behind += lum(Int(f.behind.x) + dx, Int(f.behind.y) + dy) / 25 } }
+        var ratios: [Double] = []
+        for y in Int(f.box.minY)...Int(f.box.maxY) { for x in Int(f.box.minX)...Int(f.box.maxX) {
+            let l = lum(x, y); ratios.append((max(l, behind) + 0.05) / (min(l, behind) + 0.05)) } }
+        ratios.sort()
+        let seen = ratios[Int(Double(ratios.count - 1) * 0.8)]   // the ink, not the gaps: 80th percentile of the feature box
+        if seen < minFaceContrast {
+            out.append("FAIL \(r.name) [face] \(f.name) contrast \(String(format: "%.2f", seen)) against what is behind it, below \(minFaceContrast). Fix: draw face features in an ink that stands out in this look.")
+        }
+    }
     return out
 }
 func writePNG(_ img: CGImage, _ url: URL) -> Bool {
@@ -422,7 +452,7 @@ func writePNG(_ img: CGImage, _ url: URL) -> Bool {
 let args = Array(CommandLine.arguments.dropFirst())
 if args.first == "--list" || args.first == "-h" || args.first == "--help" {
     print("styles: " + recipes.map { $0.name + ($0.used ? " (used)" : "") }.joined(separator: ", "))
-    print("usage: style_swatch <style|all> <out.png|out-folder>")
+    print("render one with: style_swatch <style|all> <out.png|out-folder>")
     exit(0)
 }
 guard args.count == 2 else { print("usage: style_swatch <style|all> <out.png|out-folder>   (--list for styles)"); exit(2) }
@@ -435,8 +465,8 @@ for r in chosen {
         try? FileManager.default.createDirectory(atPath: args[1], withIntermediateDirectories: true)
         url = URL(fileURLWithPath: args[1]).appendingPathComponent("\(r.name).png")
     } else { url = URL(fileURLWithPath: args[1]) }
-    let img = Swatch(r, 1400, 860).render()
-    found += problems(img, r)
+    let swatch = Swatch(r, 1400, 860), img = swatch.render()
+    found += problems(img, r, face: swatch.face)
     if !writePNG(img, url) { found.append("FAIL \(url.path) [write] could not write the PNG. Fix: check the folder exists.") }
     else { print("wrote \(url.path)") }
 }

@@ -26,7 +26,7 @@ Output: one design document (DESIGN.md) that has survived criticism. Code writte
 | Platform facts | 0 or 1 | a new engine or platform: what it really does, each fact marked TESTED or UNTESTED | fact list |
 
 Rules:
-- The look directions are chosen with `art-direction` (at least three, each differing on at least three of five style axes, none from the styles-used registry). The workflow script receives them as data; it never hard-codes a house style.
+- The look directions are chosen with `art-direction` (at least three, each differing on at least three of five style axes, none already shipped, explored ones only with a stated difference; see the styles-used registry). The workflow script receives them as data; it never hard-codes a house style.
 - Every look agent renders the same shot list at real device pixel sizes and critiques its own frames for 3 to 4 rounds. Same scenes, same generated player input, so the director compares like with like.
 - The engine prototype is a deliverable in its own right: in the worked example it became the shipping core package almost unchanged. Brief it with adversarial input classes and property assertions (`game-engine-architecture`).
 - The slowest explorer holds back the director. In the worked example most explorers finished in 40 to 60 minutes and one look took 1 h 45 min. Give look agents a round count, not "until perfect".
@@ -102,7 +102,7 @@ for round in 1..3:
 
 The repair builder gets every open problem from every judge in one prompt (`prompts/repair.md`). It fixes blockers and visible problems at the root, polish when cheap and safe, and answers wrong findings with evidence instead of code. [judges 5 min to 1 h; repairs 65 to 70 min]
 
-Expect: scores stall around 8 to 9; the strictest judge (motion, in the worked example) is the last to pass; each repair creates a regression the next round finds. That is why the cap exists.
+Expect: scores stall around 8 to 9; the strictest judge may never pass (motion, in the worked example, scored 7, 8, 7, then 8.4 in the finish pass, and the loop ended at the round cap with its remaining visible problems returned); each repair creates a regression the next round finds. That is why the cap exists.
 
 ### 3.4 Final pass (optional, cap 2)
 When a short list of visible faults remains after the cap, write them out by hand (from the last verdicts), give them to one repair builder, then judge with the lenses that still failed, up to 2 rounds.

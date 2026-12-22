@@ -1,6 +1,6 @@
 # Explore-phase briefs: look agent, engine, motion, feel, platform facts
 
-All explorers run in parallel, each after the COMMON preamble (`common-preamble.md`), each in its own folder. The full look brief, with the shot list and critique list, is owned by `art-direction` (its look-agent brief template); the version below is the condensed form a workflow script sends. Fill the look directions from `art-direction`'s style catalogue and axis grid; never reuse a look from the styles-used registry.
+All explorers run in parallel, each after the COMMON preamble (`common-preamble.md`), each in its own folder. The full look brief, with the shot list and critique list, is owned by `art-direction` (its look-agent brief template); the version below is the condensed form a workflow script sends. Fill the look directions from `art-direction`'s style catalogue and axis grid; never reuse a shipped look from the styles-used registry, and state the difference from any explored look you come close to.
 
 ## 1. Look agent (one per direction, 3 to 5)
 
@@ -9,7 +9,7 @@ YOUR FOLDER: <scratch>/looks/<key>
 STYLES TO AVOID: <avoid list from the styles-used registry, with their signature elements>
 TASK: be the art director for one look and prove it with real frames.
 Look: <two sentences naming medium/material, light, shape language, palette strategy, camera>.
-The one thing allowed to shine: <e.g. the player's creation>.
+How the subject stands out: <e.g. the player's creation is the only saturated, glossy thing; or the only thick, full-value line>.
 Write drawing and shader code that would run in <engine>, rendered offscreen on this machine (an offscreen renderer in a
 small command-line tool) at real device pixel sizes, so no simulator is needed. Render the SAME shots every look renders:
 <1 main place, tablet landscape 2360x1640, with subjects made from the standard inputs>; <2 second place, tablet landscape>;

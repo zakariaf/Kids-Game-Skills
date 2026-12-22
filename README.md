@@ -19,7 +19,8 @@ then follows: the rules, the workflow, the anti-patterns and a definition of don
 take a kids' game from a one-line request ("a colour game for four-year-olds") to a built, reviewed game.
 
 They teach **method and craft, never one look.** Every new game renders at least three distinct
-visual styles before one is picked, and any style already used is off the table. The game these
+visual styles before one is picked; a style already shipped is off the table, and one already
+explored is allowed only with a stated difference. The game these
 skills were distilled from is shown below as a worked example, not as a template.
 
 Built on the [**Agent Skills**](https://agentskills.io) open standard, so the same files work in
@@ -57,7 +58,8 @@ build order below, handing each step to the skill that owns it.
 Scribble Friends is a drawing-and-colour game for ages 3-5 on iPad and iPhone. It was made with
 these methods by Claude Code: the concept, the art (all drawn in code), the shaders, the motion,
 the music and sound (all synthesised in code; voices by text-to-speech), the engine and the review
-loops, by many agents working from one design doc. The images are screens from the game.
+loops, by many agents working from one design doc. The images are frames rendered from the game;
+one is a four-frame sequence and one is cropped.
 
 Its cut-paper pop-up-book look is now in the styles-used registry, so your game will look
 different. That is the point.
@@ -67,7 +69,7 @@ different. That is the point.
 | ![The paper meadow with five painted friends above the paint pots](gallery/scribble-friends/01-meadow-friends-ipad.jpg) | ![Three wet scribbles just pulled out of the paint pots](gallery/scribble-friends/02-wet-scribbles-ipad.jpg) |
 | The meadow: friends the child drew wave above the red, yellow and blue paint pots. | Three wet, glossy scribbles, a moment before each comes alive. |
 | ![A red friend mixed with yellow becomes an orange friend](gallery/scribble-friends/03-colour-mix-red-yellow-orange-ipad.jpg) | ![The lagoon with friends that have grown fins](gallery/scribble-friends/04-lagoon-ipad.jpg) |
-| Colour mixing: red and yellow swirl together into a new orange friend. | The lagoon: the same friends grow fins and swim past a paper whale. |
+| Colour mixing in four frames: red and yellow swirl together into a new orange friend. | The lagoon: the same friends grow fins and swim past a paper whale. |
 | ![The friends book with every friend on a pop-up card](gallery/scribble-friends/06-friends-book-ipad.jpg) | ![The place chooser with three doors](gallery/scribble-friends/07-place-chooser-ipad.jpg) |
 | The friends book: every friend the child made, on its own pop-up card. | The place chooser: a door into the meadow, the lagoon or the night sky. |
 | ![The night sky on iPhone with glowing friends](gallery/scribble-friends/05-night-sky-iphone.jpg) | ![The whole family of friends across the meadow on a phone held sideways](gallery/scribble-friends/08-meadow-panorama-iphone.jpg) |
@@ -96,7 +98,7 @@ One chain of small artefacts, each one rendered and looked at before the next st
 | # | Step | Artefact | Gate | Skill |
 |---|---|---|---|---|
 | 1 | Concept | 6+ pitches, then one concept with a learning goal, a core verb and a first-minutes script | You pick; novelty check against games already made | `child-game-concept` |
-| 2 | Looks | 3+ looks rendered as the same scenes at real device sizes | Differ on 3 of 5 style axes; none already used | `art-direction`, `code-made-art` |
+| 2 | Looks | 3+ looks rendered as the same scenes at real device sizes | Differ on 3 of 5 style axes; none shipped before; explored ones only with a stated difference | `art-direction`, `code-made-art` |
 | 3 | Art bible | Scores from rendered frames, a graft table, the art bible | You pick the look | `art-direction` |
 | 4 | Design doc | `DESIGN.md`: design, file contract, numbered acceptance checks, honest status | Child, art and engineering critics find no blocker | `game-design-doc` |
 | 5 | Skeleton | Whole tree, every signature, stub bodies | Builds and tests run | `game-engine-architecture` |
@@ -144,7 +146,10 @@ third-party asset or voice provider for your audience. Agents decide the rest an
 ## Why every game comes out different
 
 - **Two registries.** `child-game-concept` keeps the games already made; `art-direction` keeps the
-  styles already used. A new concept must differ in its core verb, and a new look may not repeat one.
+  styles already shipped or explored. A new concept must differ in its core verb; a new look may not
+  repeat a shipped one and must state its difference from an explored one. Each registry ships as a
+  seed in the skill and is extended in your own copy outside it (`~/.kids-game-skills/`), so your
+  second game sees your first.
 - **Five style axes.** Medium or material, light, shape language, palette strategy, space or camera.
   Every game renders at least three looks that differ on at least three of them.
 - **Worked examples are labelled.** Scribble Friends' numbers and code appear as one worked example;
@@ -201,14 +206,15 @@ Scribble Friends happened to be free and offline. That was its choice, not a rul
 ## Validating
 
 ```bash
-scripts/validate.sh                        # frontmatter, links, catalogue, file sizes
+scripts/validate.sh                        # frontmatter, links, catalogue, sizes, privacy, skill shape
 claude plugin validate . --strict          # plugin + marketplace manifests
 ```
 
 ## Contributing
 
-Made a game with these skills? Add its concept to the games-made registry and its look to the
-styles-used registry, so the next game steers clear of both. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Made a game with these skills? Your own registries (outside the skill folder) already keep it for
+your next game. To share it, propose its concept for the games-made registry and its look for the
+styles-used registry, so everyone's next game steers clear of both. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

@@ -62,7 +62,7 @@ return { history, open: history.at(-1).flatMap(v => v.problems) }               
 
 What to take from it:
 - Scores stall around 8-9 for art and 7-8.5 for motion. Not every judge will pass; the cap and the returned list are the honest end.
-- The judge that was added late (motion, "nobody has judged movement yet") was the strictest and the last to pass. Add the motion judge from the first polish round.
+- The judge that was added late (motion, "nobody has judged movement yet") was the strictest judge; it never passed (7, 8, 7, then 8.4 in the finish pass); the loop ended at the round cap and its remaining visible problems were returned. Add the motion judge from the first polish round.
 - A score can drop after a repair; that is the new-artefact effect, not a bad judge.
 
 ## 5. Findings become checks

@@ -16,7 +16,7 @@ two things fighting for attention, timing too fast for a small child to follow. 
 <standing judge instructions from judging-method.md>
 ```
 
-Add this judge from the first polish round. In the worked example it was added late ("nobody has judged movement yet") and was the strictest and last to pass.
+Add this judge from the first polish round. In the worked example it was added late ("nobody has judged movement yet") and was the strictest judge; it never passed (7, 8, 7, then 8.4 in the finish pass); the loop ended at the round cap and its remaining visible problems were returned.
 
 ## How to measure
 

@@ -21,11 +21,11 @@ Prototype sources reused by this build live in `<repo folder>`; scratch folders 
 
 ## Games made
 
-<Copied from the games-made registry in child-game-concept. One line per entry, then: how this concept differs in core verb, and in learning goal or world.>
+<Copied from the games-made registry in child-game-concept (the seed plus the owner's own registry). One line per entry, then: how this concept differs in core verb, and in learning goal or world.>
 
 ## Styles avoided
 
-<Copied from the styles-used registry in art-direction. Then: how the chosen look differs on at least three of the five style axes.>
+<Copied from the styles-used registry in art-direction (the seed plus the owner's own registry). Then: how the chosen look differs on at least three of the five style axes from every shipped entry, and the stated difference from any explored entry it comes close to.>
 
 ---
 
@@ -35,7 +35,7 @@ Prototype sources reused by this build live in `<repo folder>`; scratch folders 
 
 **Winner: <look name>.** <Principle in one sentence.>
 
-| Look | First glance | Charm for the age band | Clarity of the learning goal | Arbitrary input | Carries every place | Running cost | Total /60 |
+| Look | First glance | Charm for the age band | Clarity of the learning goal | <axis 4: robustness to the worst real input, renamed> | <axis 5: holds in the hardest scene, renamed> | Running cost | Total /60 |
 |---|---|---|---|---|---|---|---|
 | <look 1> | <0-10> | <0-10> | <0-10> | <0-10> | <0-10> | <0-10> | <sum> |
 | <look 2> | <0-10> | <0-10> | <0-10> | <0-10> | <0-10> | <0-10> | <sum> |
@@ -106,16 +106,18 @@ Calm variant: <what replaces it under Reduce Motion, length>.
 
 ## A5. Places and scenes
 
-| | <Place 1> | <Place 2> | <Place 3> |
-|---|---|---|---|
-| Scenery | <layers back to front> | <layers> | <layers> |
-| Characters | <how they adapt> | <how> | <how> |
-| Ground | <stand, float, shadow> | <> | <> |
-| Light | <key, fill, bounce> | <> | <> |
-| Alive without touch | <motion with periods in s> | <> | <> |
-| Reacts | <what answers play> | <> | <> |
-| Sound bed | <bed name> | <> | <> |
-| Idle or dance | <acts> | <> | <> |
+One column per place, scene or level (a one-scene game has one column). Rows the game does not have (no characters, no idle acts) say `not used`.
+
+| | <Place, scene or level 1> | <... n> |
+|---|---|---|
+| Scenery | <layers back to front> | <layers> |
+| Characters | <how they adapt, or not used> | <how> |
+| Ground | <stand, float, shadow> | <> |
+| Light | <key, fill, bounce> | <> |
+| Alive without touch | <motion with periods in s> | <> |
+| Reacts | <what answers play> | <> |
+| Sound bed | <bed name> | <> |
+| Idle or dance | <acts, or not used> | <> |
 
 ### Transitions
 

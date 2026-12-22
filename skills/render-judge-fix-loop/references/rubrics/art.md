@@ -17,7 +17,7 @@ Zoom in on details: seams, haloes, cut-offs, misaligned shadows, overlapping cha
 ## What to look at
 
 1. **Same world.** Every screen, including menus and the grown-ups' area, uses the bible's materials, shadow ink, edge treatment and palette strategy. A menu in a default system style is a visible problem.
-2. **The one thing allowed to shine.** The bible names what may be most saturated, brightest or glossy. Check the hierarchy with numbers where a check exists (in the worked example: character saturation at least 0.25 above scenery) and by eye at every place and time of day.
+2. **How the subject stands out.** The bible names how the subject or the thing taught is marked out (saturation, value, glow, outline, scale or motion). Check that focus hierarchy with the bible's own measure where a check exists (in the worked example: character saturation at least 0.25 above scenery) and by eye at every place and time of day.
 3. **Palette per place and time.** A new time of day is a new composition, not a recolour (`art-direction`). Check the night is designed, not darkened.
 4. **Contrast floors.** Characters against every background they can stand on, especially at night and on their own colour.
 5. **Faces.** Size relative to body, readability at the smallest on-screen size, consistency between stills and play.

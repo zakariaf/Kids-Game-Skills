@@ -2,7 +2,7 @@
 
 Seventeen style families that a code-made 2D game can reach. Each entry lists what a look agent needs to build it with the method in `code-made-art` (shape filter, one material function, 3-stop ramps, shadow rule, edge, seeded texture, detail rule) and what to watch for with young players. This is a starting list, not a menu to stop at: combine a medium from one entry with the light and camera of another, or invent a family.
 
-Status: **used** = in the registry as shipped, do not reuse; **explored** = rendered for a game and not shipped, allowed but check the registry entry for why it lost; **open** = not yet tried here. Entries marked guidance are recipes, not looks proven by a built game.
+Status: **used** = in the registry as shipped, do not reuse as a whole look; **explored** = rendered for a game or as a concept mockup and not shipped, allowed only with a stated difference (read the registry entry for why it lost or what its mockup showed); **open** = not yet tried here. Entries marked guidance are recipes, not looks proven by a built game. The registry also holds a lacquered wood toy board (E6, a concept mockup) that has no family of its own here.
 
 Every family has its own axis values; still run the distance check in `style-axes.md` before committing, because light, palette strategy and camera are choices you make on top of the medium.
 
@@ -20,14 +20,14 @@ Recorded in `styles-used.md` and shown as a worked example in `worked-example-sc
 - Detail rule: fingerprints fade out below about 40 px on screen.
 - Risks: free-form player input gets rounded into similar knots; path-traced scenery cannot move (see the registry entry). If you pick it, make scenery from separate shaded sprites, not one baked plate.
 
-### 3. Living watercolour (status: explored)
+### 3. Living watercolour (status: explored; also a watercolour-and-ink mockup, registry E2 and E9)
 - Shape filter: soft edges with a darker pigment rim where wet paint dried (edge darkening).
 - Material: granulation noise, blooms, glazes that layer transparently.
 - Ramp idea: glazes; shadow is a second glaze in a cooler hue, not a darker base.
 - Shadow: transparent cool glaze. Edge: drying rim. Texture: paper tooth, granulation (seeded).
 - Risks: granulation mottles flat colour, so the colour a child must learn gets noisy; at night saturation drops. If colour is the lesson, keep granulation off the subject.
 
-### 4. Felt and stitch (open)
+### 4. Felt and stitch (status: explored (mockup), registry E7)
 - Shape filter: slightly irregular soft outline with fuzz noise on the edge.
 - Material: short pile, light normal-lit fuzz, no gloss at all.
 - Ramp idea: thread-colour ramps; shadow stop a deeper dyed version of the hue.
@@ -106,7 +106,7 @@ Recorded in `styles-used.md` and shown as a worked example in `worked-example-sc
 - Shadow: wash, not cast shadows. Space: mist layers fade into paper.
 - Risk: monochrome can feel sombre for young children; give the spot colour to the subject.
 
-### 15. Stained glass (open)
+### 15. Stained glass (status: explored (mockup), registry E8)
 - Shape filter: shapes divided into cells by thick dark lead lines.
 - Material: translucent coloured glass, lit from behind; light varies across each cell.
 - Ramp idea: per cell a transmitted-light ramp from rim to centre.
@@ -141,4 +141,4 @@ From `code-made-art`, each look needs these, written down per family:
 | Edge treatment | Outline, rim, torn, carved, none |
 | Seeded texture tiles | What grain, and seeded from names so it is reproducible |
 | Detail rule | Which detail fades out below which on-screen size |
-| The one thing that shines | What is allowed to be glossy, saturated or bright |
+| How the subject stands out | Saturation, value, glow, outline, scale or motion, and what the rest gives up |

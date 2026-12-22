@@ -1,6 +1,7 @@
 ---
 name: game-design-doc
 description: "Writes the one design document many agents build from: first minutes, child rules as constants, art bible, outcome tables, file contract with streams and gates, numbered acceptance checks, honest status. Use when planning a build or before parallel work. Not for the look (art-direction)."
+license: MIT
 ---
 
 # Game design doc
@@ -56,7 +57,7 @@ One `DESIGN.md` lets many agents build one game without talking to each other. I
 ## Definition of done
 
 - [ ] Honest status at the top names what has not run (device, child, real measurements) and which target pictures came from tools that do not ship.
-- [ ] Owner decisions, Games made and Styles avoided sections are filled; the chosen look is not in Styles avoided.
+- [ ] Owner decisions, Games made and Styles avoided sections are filled; the chosen look is not a shipped entry in Styles avoided, and any explored entry it comes close to has a stated difference.
 - [ ] A0 has a score table of at least three looks, reasons drawn from frames, and a graft table.
 - [ ] Part A sections A1-A7 exist; every rule is a value with a constant name; every moment is a table; every place has ambient motion with periods.
 - [ ] Out-of-scope seams carry the neutral line; no sentence requires or forbids a business model.

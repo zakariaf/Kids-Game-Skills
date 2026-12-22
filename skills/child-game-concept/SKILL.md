@@ -1,6 +1,7 @@
 ---
 name: child-game-concept
 description: "Shapes a kids' game concept and its age-band rules: learning goal, core verb, first-minutes script, touch constants, play without failure, novelty check against games already made. Use when pitching, choosing or tuning a game idea for ages 3-5 or 6-9. Not for the look (art-direction)."
+license: MIT
 ---
 
 # Child game concept
@@ -25,7 +26,7 @@ A children's game is decided before it is drawn: what the child learns, the one 
    Why: "hit area at least 131 pt" in a document is a wish; `ChildRules.minTarget` used by layout and asserted over 14 screen sizes in both orientations is a guarantee. Use `templates/child-rules-table.md`.
 7. **No failure for ages 3-5.** No fail state, score, timer, lives, lock or anything to read. For ages 6-9 light goals are allowed, with soft, instant retry and nothing the child made ever lost (guidance, see rule 13).
    Why: a small child who fails, or cannot read the screen, leaves; an older child wants something to aim at but never to lose their work.
-8. **Every touch gets an answer, and the lift answers within 50 ms.** No dead touch anywhere, in any mode: during transitions, while a creature is busy, while bedtime waits.
+8. **Every touch gets an answer, and the lift answers within 50 ms.** No dead touch anywhere, in any mode: during transitions, while a character or prop is busy, during an ending scene.
    Why: a touch that does nothing reads as "broken" to a child. Judges in the worked example found taps that did nothing in the first second after arriving in a place, though every unit test was green.
 9. **Decide every touch result with an outcome table in priority order**, with numeric thresholds, and a line that guarantees nothing the child made is lost ("no drawing is ever lost"). See `references/outcome-tables.md`.
    Why: arbitrary toddler input hits every edge case on day one; an ordered table is the only way the agents building it agree.

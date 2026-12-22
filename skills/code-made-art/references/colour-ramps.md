@@ -56,7 +56,7 @@ A test renders a piece, takes the mean colour of fully covered pixels (alpha 255
 
 **Type the expected numbers again in the test.** A check that reads the same table it checks proves nothing; the worked example did this on purpose.
 
-Also measure what the bible promises: the saturation hierarchy (the star of the scene is the most saturated thing on screen), and contrast at night. Measurement helpers live with the review tools in `render-judge-fix-loop`.
+Also measure what the bible promises: its focus-hierarchy measure (in the worked example a saturation gap: the star of the scene is the most saturated thing on screen), and contrast in the hardest place. Measurement helpers live with the review tools in `render-judge-fix-loop`.
 
 ## Anti-patterns
 

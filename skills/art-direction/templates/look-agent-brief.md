@@ -18,7 +18,7 @@ Your look must differ from each entry on at least 3 of: medium/material, light, 
 YOUR DIRECTION
 Name: <short name>
 Brief: <two sentences naming medium, light, shape language, palette strategy, camera.>
-The one thing allowed to shine: <the player's creation / the teaching colours / ...> (change it if your frames prove a better choice, and say why).
+How the subject stands out: <saturation, value, glow, outline, scale or motion; and which subject: the player's creation / the teaching colours / ...> (change it if your frames prove a better choice, and say why).
 
 TASK
 Be the art director for this one look and prove it with real rendered frames.

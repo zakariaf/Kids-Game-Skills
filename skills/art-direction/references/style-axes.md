@@ -19,7 +19,8 @@ The axes are independent on purpose. "Cut paper" is a medium; it can be lit like
 For each axis, mark **same** or **different**. Count the differents. That count is the distance (0 to 5).
 
 - Two candidates for one game: distance at least **3**.
-- A candidate vs any entry in `styles-used.md`: distance at least **3**, and none of the entry's signature elements reused unless the owner asks for one by name.
+- A candidate vs a **shipped** (S) entry in `styles-used.md`: distance at least **3**, and none of the entry's signature elements reused unless the owner asks for one by name.
+- A candidate vs an **explored** (E) entry or concept mockup: a distance below 3 is allowed only with a stated difference (why that entry lost, and what is different this time).
 - "Different" means a child would notice at a glance, not a parameter change. Warm key vs slightly warmer key is **same**. Studio key vs emissive is **different**.
 - When in doubt, mark **same**. The rule exists to force distance.
 
@@ -52,4 +53,4 @@ Every pair differs on at least four axes: a sound exploration. Note how the fram
 
 ### A near miss, to show the rule biting
 
-Candidate: "felt diorama with warm studio light and a pale world where only the character is saturated." Against the registry's cut-paper entry: medium different (felt vs card), shape different (fuzzy stitched vs hand-cut), light **same**, palette strategy **same**, space **same**. Distance 2: rejected. Change two of light, palette strategy or space (for example flat frontal sewing-table view, overcast light, full-saturation felt with contrasting thread outlines) and it becomes a new look.
+Candidate: "felt diorama with warm studio light and a pale world where only the character is saturated." Against the registry's cut-paper entry: medium different (felt vs card), shape different (fuzzy stitched vs hand-cut), light **same**, palette strategy **same**, space **same**. Distance 2: rejected. (It is also close to the felt mockup E7, so a revised version must state its difference from that too.) Change two of light, palette strategy or space (for example flat frontal sewing-table view, overcast light, full-saturation felt with contrasting thread outlines) and it becomes a new look.

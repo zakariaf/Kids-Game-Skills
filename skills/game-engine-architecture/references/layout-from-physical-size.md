@@ -21,7 +21,7 @@ iOS reports no physical screen size. The worked example used a lookup:
 
 | Screen | pt per inch | pt per cm |
 |---|---|---|
-| Phones | about 153-163 | about 60-64 |
+| Phones | about 153-165 | about 60-65 |
 | Small tablet (identified by native pixel short side 1488 or 1536) | 163 | 64 |
 | Other tablets | 132 | 52 |
 
@@ -29,7 +29,7 @@ iOS reports no physical screen size. The worked example used a lookup:
 
 ## The physical floor
 
-The minimum target is an age-band rule and is owned by `child-game-concept` (the worked example, for about age 3, used 2 cm). This skill turns it into points: take the floor in cm times the pt/cm of the densest screen in your matrix, round up, and use that one point value everywhere (`minTarget = 131` in the worked example). A fixed point value means a target never shrinks on a denser screen.
+The minimum target is an age-band rule and is owned by `child-game-concept` (the worked example, for about age 3, used 2 cm). This skill turns it into points: take the floor in cm times the pt/cm of the densest screen in your matrix, round up, and use that one point value everywhere (`minTarget = 131` in the worked example: the densest screen was a 5.4-inch phone, 375 pt across 1080 px at 476 ppi, about 65.1 pt/cm; 2 cm x 65.1 = 130.1, rounded up to 131). The densest screen can be denser than the coarse lookup above, so compute it from the real screen's points and ppi. A fixed point value means a target never shrinks on a denser screen.
 
 Small deliberate exceptions (a grown-ups' corner at 44 pt, out of a child's way) are listed by name in the test with their own floor. What such a corner guards (settings, a purchase, a sign-in) is out of scope here; use your own skill for it; layout only gives it a frame.
 

@@ -26,8 +26,8 @@ The **`description`** in each skill's frontmatter says *when* it applies. Most s
    Run the scripts it names.
 3. **Nothing is done until it has been rendered and looked at.** Open the PNG, the strip, the film
    or the measured audio file before reporting a step as done.
-4. **Method, not a look.** Render at least three distinct looks for a new game and avoid every style
-   in the styles-used registry (`art-direction`). Scribble Friends is a worked example, never a default.
+4. **Method, not a look.** Render at least three distinct looks for a new game; never repeat a shipped style
+   in the styles-used registry (`art-direction`), and state the difference from any explored one. Scribble Friends is a worked example, never a default.
 5. **Stay in scope.** Business and infrastructure (payments, subscriptions, ads, accounts and login,
    online play, saving and syncing data, analytics, store release) are outside these skills. Where
    one touches play, write "Out of scope here; use your own skill for it." and use the project's

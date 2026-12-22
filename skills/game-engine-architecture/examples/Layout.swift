@@ -86,7 +86,8 @@ public struct Layout: Equatable, Sendable {
     /// The physical floor for anything a child touches, in cm. The number is an age-band rule
     /// (owned by the concept and its rules table); this file only turns it into points.
     public static let minTargetCm = 2.0
-    /// Points for that floor on the tightest supported screen (the smallest pt/cm in the matrix).
+    /// Points for that floor on the densest screen in the matrix (the largest pt/cm): 2 cm x about 65.1 pt/cm
+    /// on a 5.4-inch phone (375 pt across 1080 px at 476 ppi) = 130.1, rounded up to 131.
     /// Fixed rather than per device so a target never shrinks on a denser screen.
     public static let minTarget = 131.0
 

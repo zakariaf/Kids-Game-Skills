@@ -6,7 +6,7 @@ Words the game skills share. Each entry names the skill that owns the idea.
 |---|---|---|
 | Acceptance check | A numbered line in `DESIGN.md` Part C that is proven by a number, a test, or a named shot with its visible contents listed. Judge findings become new checks. | `game-design-doc` |
 | Age band | The target age range (3-5 or 6-9) whose rules are written as named constants shared by code and tests. 3-5 is proven by a built game; 6-9 is guidance. | `child-game-concept` |
-| Art bible | The look written down: a principle paragraph of constraints (including the one thing allowed to shine), colour ramps, palettes per place and time with every hex, the light rig, planes, materials, faces. | `art-direction` |
+| Art bible | The look written down: a principle paragraph of constraints (including how the subject stands out), pigment stops, palettes per place and time with every hex, the light rig, planes, materials, faces. | `art-direction` |
 | Bake | Making art or sound at build time with a tool that is never shipped, deterministic from seeds. | `code-made-art`, `sound-music-and-voice` |
 | Calm variant | The Reduce Motion version of a timeline: same story, small movement. Every big moment has one. | `motion-and-character-life` |
 | Creative director | The agent that opens every look image, scores the looks, writes the graft table and the design doc. | `multi-agent-game-build` |

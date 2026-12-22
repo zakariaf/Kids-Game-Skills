@@ -98,7 +98,7 @@
     },
     {
       "name": "multi-agent-game-build",
-      "description": "Orchestrates a game build with many agents: look explorers, creative director, critics, skeleton first, owned streams, hero gate, integrator, judge loops; Claude Code workflow scripts or none. Use when planning or running a multi-agent build. Not for one review (render-judge-fix-loop).",
+      "description": "Orchestrates a game build with many agents: look explorers, director, critics, skeleton, owned streams, hero gate, integrator, judge loops. Use when running or scripting a build with several agents or workflow stages. Not for the plan itself (game-design-doc) or one review (render-judge-fix-loop).",
       "category": "process",
       "categoryLabel": "Process and review",
       "path": "skills/multi-agent-game-build"

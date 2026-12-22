@@ -74,6 +74,8 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
+        # The audio director calls the SafePlay Objective-C shim (App/Audio/SafePlay.h/.m); see sound-music-and-voice.
+        SWIFT_OBJC_BRIDGING_HEADER: App/Audio/SafePlay.h
         # Read from the environment when xcodegen runs; never written into the repo.
         DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
   MyGameTests:

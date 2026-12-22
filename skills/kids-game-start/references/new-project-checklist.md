@@ -97,13 +97,11 @@ Honest status: nothing has been built yet. Nothing has run on a device or with a
 
 ## 5. Copy the registries
 
-Copy the current lists from the owner skills, not from memory: games made from `child-game-concept` (games-made registry) and styles used from `art-direction` (styles-used registry). At the time of writing they hold:
+Copy the current lists from the two registries, not from memory: games made from `child-game-concept` (`references/games-made.md`) and styles used from `art-direction` (`references/styles-used.md`). Each registry has two layers: the seed shipped in the skill, and the owner's own registry outside the skill (`~/.kids-game-skills/games-made.md` and `~/.kids-game-skills/styles-used.md` by default, or a path the owner named once). Read both and merge them; create the owner's files on first use.
 
-- Games made: Scribble Friends (worked example; core verb: scribble, and the mark comes alive; learning goal: colour mixing; about age 3; built). A one-thumb "hold to rise" game (explored, abandoned).
-- Styles used: cut-paper pop-up book with gouache characters (used by Scribble Friends, the worked example).
-- Styles explored, not shipped: clay and jelly diorama, living watercolour, ink-wash paper-cut dusk, night-water mirror lagoon, ember storybook sunset.
+If earlier game folders exist beside this one, also read the "Games made", "Styles avoided" and A0 sections of their `DESIGN.md` and add anything missing.
 
-A new look must differ from every entry on at least three of the five style axes (`art-direction`).
+The rule for looks is owned by `art-direction`: shipped looks are off the table; explored looks and concept mockups are allowed only with a stated difference.
 
 ## 6. Ignore files and make the first commit
 

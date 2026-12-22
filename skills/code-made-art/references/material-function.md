@@ -67,4 +67,4 @@ Colour helper from the same code, worth reusing in spirit: "darker" drifts towar
 - A second, "special" material for one prop. If a prop needs something new, add a field to `Surface`.
 - Texture density in absolute counts: big pieces look smooth, small ones noisy.
 - Shadow colour as a property of the piece instead of the surface it falls on.
-- Gloss everywhere. The bible names the ONE thing allowed to shine; the material keeps everything else matte.
+- Gloss everywhere, in a look whose bible marks the subject out by gloss: the material keeps everything else matte.

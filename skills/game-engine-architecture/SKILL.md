@@ -2,9 +2,6 @@
 name: game-engine-architecture
 description: "Structures a kids' game engine for testing: pure core, thin render layer, effects as data, layout from physical size, simulated-time play tests, imitated input, rotation, performance budgets, soak. Use when setting up, restructuring or testing game code. Not for shaders (shaders-and-rendering)."
 license: MIT
-metadata:
-  version: 1.0.0
-  category: engineering
 ---
 
 # Game engine architecture

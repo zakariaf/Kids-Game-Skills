@@ -21,7 +21,10 @@ hardware stalled: a call, headphones pulled out). Swift cannot catch an Objectiv
 the game. It crashed the worked example once in testing.
 
 Fix: a ten-line Objective-C shim (`SafePlay`) that wraps `play` in `@try/@catch` and returns NO, exposed
-through the bridging header. Every play goes through it. On NO: `stalled()` stops the engine and schedules
+through the bridging header. `SafePlay.h/.m` live in the app target beside the director (for example
+`App/Audio/`), and the app target sets `SWIFT_OBJC_BRIDGING_HEADER: App/Audio/SafePlay.h` (the
+engine template `project.yml` already does). Without it the app fails with "cannot find SafePlay in
+scope". Every play goes through it. On NO: `stalled()` stops the engine and schedules
 a restart in 1 s.
 
 Test: `XCTAssertFalse(SafePlay(AVAudioPlayerNode()))`. A player with no engine raises the same exception.

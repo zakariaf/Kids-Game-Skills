@@ -12,36 +12,46 @@ Pretty and static is baked; only what reacts is shaded live, and every live shad
 
 ## Rules that must hold
 
+### Always
+
 1. **Bake what does not react; shade live only what reacts to the player, to time or to a change of place.** Write the bake/live decision table for every visual element in the design doc before writing a shader (`references/bake-vs-live.md`).
    Why: static lighting, occlusion and surface texture are expensive and pretty, so compute them once; per-frame budget then goes to the few things a child sees change.
-2. **Time of day is a per-layer tint chosen by eye, not one global multiply.** Each layer gets an rgb tint and a keep-own-colour amount from the art bible; a light uniform and glow do the rest.
-   Why: one factor cannot suit every material on a layer; a global multiply turns night into mud.
-3. **Light is data shared by bake and live.** One light rig struct per place feeds the bake tool and the live uniforms; transitions interpolate the struct.
-   Why: characters lit by different numbers than the scenery look pasted on.
-4. **Colour by three-stop ramps with front-facing normalisation, never a multiply of one colour.** Lighting chooses a place on the pigment's own ramp; a pixel facing the camera shows exactly base whatever the light (`references/ramp-shading.md`).
-   Why: a child must see the same red in sun and in shade; a multiply turns red brown and yellow mustard, and without normalisation moving the sun retones the whole body.
-5. **Per-sprite differences live in attributes; uniforms only hold what every user of the shader shares.** One shader instance serves a whole crowd. Declare attributes as vec4 and pack four meaningful floats.
+2. **Per-sprite differences live in attributes; uniforms only hold what every user of the shader shares.** One shader instance serves a whole crowd. Declare attributes as vec4 and pack four meaningful floats.
    Why: uniforms live on the shader object; per-sprite instances multiply compiles, pipelines and draw calls, and break the warm-up guarantee.
-6. **Never create a shader instance during play.** Instances that need their own uniforms come from a fixed pool made at start, sized from the worst moment times two, lent by a weak-tracked loan, with an assertion when it runs dry; a borrower sets every uniform it reads (`examples/ShaderPool.swift`).
+3. **Never create a shader instance during play.** Instances that need their own uniforms come from a fixed pool made at start, sized from the worst moment times two, lent by a weak-tracked loan, with an assertion when it runs dry; a borrower sets every uniform it reads (`examples/ShaderPool.swift`).
    Why: a new instance compiles mid-play (a hitch) and has no vertex room made for it (a crash).
-7. **Warm up on a still first page.** Every shader instance draws once on a nearly invisible 2 x 2 sprite (alpha 0.01, not 0), and in the same frame one mesh with more vertex places than any later frame draws (SpriteKit: a 40 x 40 warp grid, room at least twice the fullest frame). Nothing moves until it is done (`references/warm-up-and-pools.md`).
+4. **Warm up on a still first page.** Every shader instance draws once on a nearly invisible 2 x 2 sprite (alpha 0.01, not 0), and in the same frame one mesh with more vertex places than any later frame draws (SpriteKit: a 40 x 40 warp grid, room at least twice the fullest frame). Nothing moves until it is done (`references/warm-up-and-pools.md`).
    Why: a first-ever compile took 200-415 ms on a Mac in the worked example, and SpriteKit's attribute buffer can be overrun when it doubles while the GPU reads it, crashing on the busiest frame.
-8. **Every shader is probed offscreen, with a negative control first.** A deliberately broken shader must be judged dead before any real shader is judged alive; dead means all white or identical to the shader-less render.
+5. **Every shader is probed offscreen, with a negative control first.** A deliberately broken shader must be judged dead before any real shader is judged alive; dead means all white or identical to the shader-less render.
    Why: a SpriteKit shader that fails to compile draws white or nothing special, and no error reaches your code; without the control the probe can pass vacuously.
-9. **Inside shaders, prefer analytic over texture.** Faces, limbs, noise, caustics and patterns are maths on a quad with `fwidth` anti-aliasing and zero texture reads (`references/analytic-shapes.md`).
+6. **Inside shaders, prefer analytic over texture.** Faces, limbs, noise, caustics and patterns are maths on a quad with `fwidth` anti-aliasing and zero texture reads (`references/analytic-shapes.md`).
    Why: expression becomes four floats in an attribute, edges stay sharp at every size, and SpriteKit textures clamp instead of repeating.
-10. **Fade every detail finer than about a pixel by on-screen size; widen and dim highlights where the normal turns faster than the pixels.**
-    Why: sub-pixel detail only flickers, and a child's eye reads flicker as something wrong.
-11. **Output premultiplied colour that honours the sprite's alpha.** End with `vec4(rgb, 1.0) * coverage * v_color_mix.a`, or clamp rgb to alpha when coverage comes from the texture.
-    Why: forgetting `v_color_mix.a` breaks every fade; unclamped rgb makes edges glow.
-12. **Drive time with your own clock uniform** (`u_clock`; `u_time` is reserved in SpriteKit and cannot be set).
-    Why: the game controls time, and review renders on a made-up clock become deterministic and comparable.
-13. **Overdraw is quad area over screen area, computed by the scene and tested every frame through the busiest moments.** Crop sheets to their ink box, cut rings into strips (`references/gpu-budget.md`).
+7. **Fade every detail finer than about a pixel by on-screen size; widen and dim highlights where the normal turns faster than the pixels.**
+   Why: sub-pixel detail only flickers, and a child's eye reads flicker as something wrong.
+8. **Output premultiplied colour that honours the sprite's alpha.** End with `vec4(rgb, 1.0) * coverage * v_color_mix.a`, or clamp rgb to alpha when coverage comes from the texture.
+   Why: forgetting `v_color_mix.a` breaks every fade; unclamped rgb makes edges glow.
+9. **Drive time with your own clock uniform** (`u_clock`; `u_time` is reserved in SpriteKit and cannot be set).
+   Why: the game controls time, and review renders on a made-up clock become deterministic and comparable.
+10. **Overdraw is quad area over screen area, computed by the scene and tested every frame through the busiest moments.** Crop sheets to their ink box, cut rings into strips (`references/gpu-budget.md`).
     Why: the whole quad is shaded, transparent pixels included; the spike is in transitions, not at rest.
-14. **Texture memory is decode size; decode at the drawn size, on a dedicated queue with a small concurrency limit, never on the shared task pool.**
+11. **Texture memory is decode size; decode at the drawn size, on a dedicated queue with a small concurrency limit, never on the shared task pool.**
     Why: a small file can be tens of megabytes decoded, and overlapping HEIC decodes on Swift's shared pool hung the worked example for good.
-15. **Mac numbers are a lower bound.** Label them so in every timing file and in the design doc; device-only checks are listed as such.
+12. **Mac numbers are a lower bound.** Label them so in every timing file and in the design doc; device-only checks are listed as such.
     Why: a desktop GPU hides a tablet's limits; claiming otherwise ships a hot, stuttering game.
+
+### When the art bible asks for it
+
+These serve lit looks with several times of day, such as the worked example. Each names the alternative for flat-print, emissive and indexed looks; when the bible does not use one, the design doc says `Not used in this look: <reason from the bible>`.
+
+13. **When the game has more than one time of day, it is a per-layer tint chosen by eye, not one global multiply.** Each layer gets an rgb tint and a keep-own-colour amount from the art bible; a light uniform and glow do the rest.
+    Why: one factor cannot suit every material on a layer; a global multiply turns night into mud.
+    Not used: a game with one time of day writes `Not used in this look` and skips the tint uniforms.
+14. **When the look is lit, light is data shared by bake and live.** One light rig struct per place feeds the bake tool and the live uniforms; transitions interpolate the struct.
+    Why: characters lit by different numbers than the scenery look pasted on.
+    Flat-print looks: no light rig and no light uniforms. Emissive looks: the glow sources are the data, shared the same way.
+15. **Lit looks: colour by three-stop ramps with front-facing normalisation, never a multiply of one colour.** Lighting chooses a place on the pigment's own ramp; a pixel facing the camera shows exactly base whatever the light (`references/ramp-shading.md`).
+    Why: a child must see the same red in sun and in shade; a multiply turns red brown and yellow mustard, and without normalisation moving the sun retones the whole body.
+    Flat-print looks: sample `ramp.base` (or the bible's flat inks) only. Pixel looks: quantise to the ramp's steps, no blends, nearest filtering.
 
 ## Workflow
 
@@ -60,9 +70,9 @@ Pretty and static is baked; only what reacts is shaded live, and every live shad
 
 ## Definition of done
 
-- [ ] The design doc has a bake/live table covering every visual element, and time of day is per-layer tints from the art bible.
-- [ ] One light rig struct per place feeds both the bake and the live uniforms.
-- [ ] Every colour the player sees on a live body comes from a three-stop ramp; a test shows a facing pixel equals base within about 3 % under two light directions.
+- [ ] The design doc has a bake/live table covering every visual element; time of day is per-layer tints from the art bible, or `Not used in this look: <reason>`.
+- [ ] One light rig struct per place feeds both the bake and the live uniforms, or the bible's alternative (glow sources, or none for flat looks) is recorded as `Not used in this look: <reason>`.
+- [ ] Every colour the player sees on a live body comes from the bible's stops (a three-stop ramp for lit looks; a test shows a facing pixel equals base within about 3 % under two light directions), or flat inks/indexed steps for other looks, measured against the table.
 - [ ] Per-sprite data is in attributes; no shader instance is created after the first frame (pool assertion never fires in tests).
 - [ ] `allShaders` lists every instance; the warm-up draws each on a still page with a vertex-room mesh; the opening waits for it.
 - [ ] Probe test passes, with the broken-shader negative control asserted first and real attribute values on every probe sprite.
@@ -71,7 +81,7 @@ Pretty and static is baked; only what reacts is shaded live, and every live shad
 - [ ] Overdraw is a scene property; its every-frame test passes the caps at rest and in transitions; sheets are cropped to their ink box.
 - [ ] Texture bytes are computed from the manifest before decoding; decodes run at drawn size on a dedicated, limited queue.
 - [ ] Shader cost per kind is written down; Mac timings are labelled as a lower bound; device-only checks are listed in the design doc.
-- [ ] Every shader was seen in review shots at its smallest and largest size, in every place and time of day.
+- [ ] Every shader was seen in review shots at its smallest and largest size, in every place and time of day the game has.
 
 ## Anti-patterns
 

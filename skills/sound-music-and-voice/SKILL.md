@@ -1,6 +1,7 @@
 ---
 name: sound-music-and-voice
 description: "Makes game sound in code and checks it without ears: sound palette, synth recipes, seamless loops, loudness gates, blind AI listener, voice lines, haptics, mixing, a robust audio engine. Use when adding or fixing sound, music, voice or haptics. Not for animation (motion-and-character-life)."
+license: MIT
 ---
 
 # Sound, music and voice
@@ -129,7 +130,9 @@ the labelled worked example of Scribble Friends, not a template; each new game p
    `report`. Re-record every `(!)` row (`references/voice-pipeline.md`).
 9. **Build the audio director** from `examples/AudioDirector.swift` and `SafePlay.h/.m`: buses, limiter
    last, loops streamed two passes ahead, voice queue and ducking, square sliders, equal-power fades,
-   the restart logic. Choose the session category deliberately and write the reason down.
+   the restart logic. Put `SafePlay.h/.m` in the app target beside the director (`App/Audio/`) and set
+   `SWIFT_OBJC_BRIDGING_HEADER: App/Audio/SafePlay.h` on the app target. Choose the session category
+   deliberately and write the reason down.
 10. **Add haptics** with the vocabulary of three (`references/haptics.md`).
 11. **Test the graph offline** with `examples/AudioDirectorTests.swift`, adapted to your names; add a test
     for every audio bug you fix, written so it fails on the old code first.

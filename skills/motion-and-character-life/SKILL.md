@@ -2,9 +2,6 @@
 name: motion-and-character-life
 description: "Animates characters and scenes as pure timelines: beat tables, springs, one owner per body, acts over a breathing idle, faces from a pose, calm Reduce Motion variants, motion lints. Use when adding or fixing an animation, a reaction, a pop or a jump. Not for shader effects (shaders-and-rendering)."
 license: MIT
-metadata:
-  version: 1.0.0
-  category: craft
 ---
 
 # Motion and character life
@@ -49,7 +46,7 @@ A child believes a character is alive long before it believes anything else abou
     Why: the lints catch pops that eyes only feel; pinned numbers stop the next "small fix" from quietly undoing a judged beat.
 
 12. **Motion is judged from frames, not from code.** Every new or changed move is rendered as a dense strip or film and checked against `references/motion-review-checklist.md` before it is called done.
-    Why: in the worked example the motion judge was the strictest and last to pass, and each repair introduced a regression only frame-by-frame review found.
+    Why: in the worked example the motion judge was the strictest judge; it never passed (7, 8, 7, then 8.4 in the finish pass); the loop ended at the round cap and its remaining visible problems were returned, and each repair introduced a regression only frame-by-frame review found.
 
 ## Workflow
 

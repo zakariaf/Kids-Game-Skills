@@ -2,9 +2,6 @@
 name: render-judge-fix-loop
 description: "Reviews a game by rendering it: offscreen named shots at device sizes, contact-sheet strips, films with event logs, numeric checks, judge rubrics for art, child, motion, engineering and sound, severities, round caps. Use when reviewing looks, motion or feel. Not for a build (multi-agent-game-build)."
 license: MIT
-metadata:
-  version: 1.0.0
-  category: process
 ---
 
 # Render, judge, fix
@@ -58,7 +55,7 @@ Tests prove what someone thought to write down; pictures show what is actually t
 
 1. **Build the review tool once, early** (`references/review-harness.md`). Start from `examples/Studio.swift` (offscreen renderer with exact time, GPU ms, isolated layers), `examples/Session.swift` (the real scene on the tool's clock, driven through the public input API, with an event log), `examples/Film.swift` (MP4 through `ffmpeg`, drawn fingers, `events.txt`) and `examples/Measure.swift` (pixel measures, `checks.txt`, `timing.txt`). It is a review-tool stream of its own in a multi-agent build.
 2. **Name the shots from the design doc** (`references/shots-and-strips.md`): a hero close-up beside its target still, the opening at named ms, each place or scene, a strip per big moment and its calm twin, a rotation strip (cold and warm), a layout overlay with hit areas, a crowd of imitated inputs, the icon. Anchor every strip on an event.
-3. **Write the numeric checks** the art bible and child rules make measurable (saturation hierarchy, night contrast, colour fidelity, calm centre stillness, overdraw), each with a number and a limit.
+3. **Write the numeric checks** the art bible and child rules make measurable (the bible's focus hierarchy, contrast in the hardest place, colour fidelity, calm centre stillness, overdraw), each with a number and a limit.
 4. **Run the hero gate** before other streams tune looks (`references/rubrics/hero-gate.md`): shipping-pipeline close-up beside the target still, full size and crops; loop judge, repair, judge.
 5. **At each review gate, render everything and take real-app screenshots.** `tool all <out>` plus every film. Make contact sheets with `scripts/contact_sheet.swift`; pull frames from films at chosen times with `scripts/film_strip.sh`; spot-measure any region with `scripts/measure_image.swift`.
 6. **Brief the judges** (`references/judging-method.md`, `references/rubrics/*.md`): art, child, motion, engineer in parallel; sound when audio changed. Each returns a verdict matching `templates/verdict.schema.json`. Read `references/what-tests-miss.md` first so the obvious-but-untested classes are looked for.
@@ -95,7 +92,7 @@ Tests prove what someone thought to write down; pictures show what is actually t
 
 ## Worked example: Scribble Friends (one example, not a template)
 
-A painting toy for about age 3. Its review tool, `Frames`, rendered the real scene offscreen at four sizes (tablet 2360x1640 and 1640x2360 at 2x; phone 1206x2622 and 2622x1206 at 3x), with 26 named shots, a 12-frame birth strip at the design doc's beat times after the logged "hush" cue, films for five scripted sequences, and four numeric checks (friend saturation at least 0.25 above scenery, night contrast at least 2.0, mixed colour within 6 %, tub paint within 8 % between day and night). Hero gate: 4.5, 7.5, 8.5 (pass). After integration three judges (art 8 fail, child 8 pass, engineer 7 fail); polish rounds added a motion judge, which scored 7, 8, 7 and was the strictest and last to pass. Judges caught a shadow smeared over the colour lesson, blank pages after rotation, sliding feet and a 6.34-screen overdraw spike, all green in unit tests at the time. The game's look and numbers are its own.
+A painting toy for about age 3. Its review tool, `Frames`, rendered the real scene offscreen at four sizes (tablet 2360x1640 and 1640x2360 at 2x; phone 1206x2622 and 2622x1206 at 3x), with 26 named shots, a 12-frame birth strip at the design doc's beat times after the logged "hush" cue, films for five scripted sequences, and four numeric checks (friend saturation at least 0.25 above scenery, night contrast at least 2.0, mixed colour within 6 %, tub paint within 8 % between day and night). Hero gate: 4.5, 7.5, 8.5 (pass). After integration three judges (art 8 fail, child 8 pass, engineer 7 fail); polish rounds added a motion judge, which was the strictest judge; it never passed (7, 8, 7, then 8.4 in the finish pass); the loop ended at the round cap and its remaining visible problems were returned. Judges caught a shadow smeared over the colour lesson, blank pages after rotation, sliding feet and a 6.34-screen overdraw spike, all green in unit tests at the time. The game's look and numbers are its own.
 
 ## Files in this skill
 
