@@ -98,9 +98,10 @@ enum Fill {
 final class Canvas {
     let W: Int, H: Int, u: F, Wu: F
     let color: CGContext, lead: CGContext, paint: CGContext, mat: CGContext, front: CGContext, emit: CGContext
+    let gold: CGContext, shaft: CGContext, soil: CGContext
     var T = CGAffineTransform.identity
     var stack: [CGAffineTransform] = []
-    var frontOn = false
+    var frontOn = false, soilOn = false
     var sun = CGPoint.zero
     var surf: F = 432
     let LW: F = 5.2
@@ -118,6 +119,7 @@ final class Canvas {
             return ctx
         }
         color = make(false); lead = make(true); paint = make(true); mat = make(true); front = make(true); emit = make(false)
+        gold = make(true); shaft = make(true); soil = make(true)
         emit.setBlendMode(.plusLighter)
     }
 
@@ -144,11 +146,27 @@ final class Canvas {
         for g in [lead, paint] { g.addPath(p); g.setFillColor(gray: 0, alpha: 1); g.fillPath() }
         mat.addPath(p); mat.setFillColor(gray: opal ? 1 : 0, alpha: 1); mat.fillPath()
         front.addPath(p); front.setFillColor(gray: frontOn ? 1 : 0, alpha: 1); front.fillPath()
-        if lw > 0 { lead.addPath(p); lead.setStrokeColor(gray: 1, alpha: 1); lead.setLineWidth(LW * lw); lead.strokePath() }
+        soil.addPath(p); soil.setFillColor(gray: soilOn ? 1 : 0, alpha: 1); soil.fillPath()
+        shaft.addPath(p); shaft.setFillColor(gray: 0, alpha: 1); shaft.fillPath()
+        gold.addPath(p); gold.setFillColor(gray: 0, alpha: 1); gold.fillPath()
+        if lw > 0 {
+            lead.addPath(p); lead.setStrokeColor(gray: 1, alpha: 1); lead.setLineWidth(LW * lw); lead.strokePath()
+            gold.addPath(p); gold.setStrokeColor(gray: 0, alpha: 1); gold.setLineWidth(LW * lw); gold.strokePath()
+        }
         if frontOn { emit.saveGState(); emit.setBlendMode(.clear); emit.addPath(p); emit.fillPath(); emit.restoreGState() }
     }
     func leadLine(_ p: CGPath, _ lw: F = 0.7) {
         lead.addPath(tf(p, T)); lead.setStrokeColor(gray: 1, alpha: 1); lead.setLineWidth(LW * lw); lead.strokePath()
+    }
+    /// A gilded came: lead that catches the light gold (marks the selected piece instead of a glow).
+    func goldLine(_ p: CGPath, _ lw: F = 1.2) {
+        let q = tf(p, T)
+        lead.addPath(q); lead.setStrokeColor(gray: 1, alpha: 1); lead.setLineWidth(LW * lw); lead.strokePath()
+        gold.addPath(q); gold.setStrokeColor(gray: 1, alpha: 1); gold.setLineWidth(LW * lw * 1.5); gold.strokePath()
+    }
+    /// Light shafts in the water: a mask that brightens whole panes it crosses (drawn after the water, before anything else).
+    func shaftFill(_ p: CGPath, _ a: F) {
+        shaft.addPath(tf(p, T)); shaft.setFillColor(gray: 1, alpha: a); shaft.fillPath()
     }
     func paintLine(_ p: CGPath, _ w: F, _ a: F = 0.9) {
         paint.addPath(tf(p, T)); paint.setStrokeColor(gray: 1, alpha: a); paint.setLineWidth(w * sc); paint.strokePath()
@@ -169,12 +187,6 @@ final class Canvas {
     }
     func emitFill(_ p: CGPath, _ c: RGB, _ a: F) {
         emit.addPath(tf(p, T)); emit.setFillColor(CGColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: a)); emit.fillPath()
-    }
-    func emitStroke(_ p: CGPath, _ c: RGB, _ a: F, _ w: F, blur: F = 0) {
-        emit.saveGState()
-        if blur > 0 { emit.setShadow(offset: .zero, blur: blur * sc * u, color: CGColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: a)) }
-        emit.addPath(tf(p, T)); emit.setStrokeColor(CGColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: a)); emit.setLineWidth(w * sc); emit.strokePath()
-        emit.restoreGState()
     }
     func sparkle(_ x: F, _ y: F, _ s: F, _ a: F = 1) {
         let p = CGMutablePath()
@@ -321,7 +333,7 @@ func snail(_ c: Canvas, _ x: F, _ y: F, _ s: F, flip: Bool = false, glow: Bool =
     c.pop()
 }
 
-func lilyPad(_ c: Canvas, _ x: F, _ y: F, _ rx: F, _ ry: F, base: RGB = leafG, flower: Bool = false) {
+func lilyPad(_ c: Canvas, _ x: F, _ y: F, _ rx: F, _ ry: F, base: RGB = leafG, flower: Bool = false, gilded: Bool = false) {
     let notch: F = .pi / 2 + 0.25
     func pad(_ dy: F) -> CGPath {
         let p = CGMutablePath(); p.move(to: P(x, y + dy))
@@ -334,6 +346,7 @@ func lilyPad(_ c: Canvas, _ x: F, _ y: F, _ rx: F, _ ry: F, base: RGB = leafG, f
     c.pane(pad(7), .s(base.k(0.55)), lw: 1.2)
     let top = pad(0)
     c.pane(top, .lin(even([base.k(1.25), base, base.k(0.8)]), P(x, y - ry), P(x, y + ry)), lw: 1.2)
+    if gilded { c.goldLine(top, 1.5) }
     for k in 0..<6 {
         let a = notch + 0.32 + (F(k) + 0.5) / 6 * (2 * .pi - 0.64)
         c.leadLine(line([(x, y), (x + cos(a) * rx * 0.96, y + sin(a) * ry * 0.96)]), 0.42)
@@ -354,15 +367,17 @@ func lilyPad(_ c: Canvas, _ x: F, _ y: F, _ rx: F, _ ry: F, base: RGB = leafG, f
 
 /// A lit core and lead joints across a ribbon, so a stem reads as glass segments light passes through.
 func glassStem(_ c: Canvas, _ pts: [CGPoint], w0: F, w1: F, _ col: RGB, joints: [Int]) {
-    c.pane(ribbon(pts, w0: w0, w1: w1), .lin(even([col.k(1.22), col.k(0.98)]), pts.last!, pts[0]), lw: 0.75)
-    c.emitStroke(smooth(Array(pts.dropLast(2)), closed: false), col.mix(RGB(0xF4FFE0), 0.7), 0.32, max(2, w0 * 0.26))
+    let a = pts[0], b = pts[1]
+    let nx = -(b.y - a.y), ny = b.x - a.x, nl = max(0.001, sqrt(nx * nx + ny * ny))
+    let side = P(a.x + nx / nl * w0 * 0.5, a.y + ny / nl * w0 * 0.5), other = P(a.x - nx / nl * w0 * 0.5, a.y - ny / nl * w0 * 0.5)
+    c.pane(ribbon(pts, w0: w0, w1: w1), .lin([(0, col.k(0.86)), (0.45, col.k(1.24)), (1, col.k(0.9))], other, side), lw: 1.0)
     let n = pts.count
     for j in joints where j > 0 && j < n - 1 {
         let a = pts[j - 1], b = pts[j + 1]
         var nx = -(b.y - a.y), ny = b.x - a.x
         let l = max(0.001, sqrt(nx * nx + ny * ny)); nx /= l; ny /= l
         let hw = (w0 + (w1 - w0) * F(j) / F(n - 1)) * 0.5
-        c.leadLine(line([(pts[j].x - nx * hw, pts[j].y - ny * hw), (pts[j].x + nx * hw, pts[j].y + ny * hw)]), 0.6)
+        c.leadLine(line([(pts[j].x - nx * hw, pts[j].y - ny * hw), (pts[j].x + nx * hw, pts[j].y + ny * hw)]), 0.8)
     }
 }
 
@@ -378,22 +393,22 @@ func plantRibbon(_ c: Canvas, _ bx: F, _ by: F, _ h: F, _ sway: F, _ w: F, _ col
 func leafyStem(_ c: Canvas, _ bx: F, _ by: F, _ h: F, _ sway: F, _ col: RGB, leafCol: RGB) {
     var pts: [CGPoint] = []
     for i in 0...10 { let t = F(i) / 10; pts.append(P(bx + sway * sin(t * 3) * t, by - h * t)) }
-    glassStem(c, pts, w0: 9, w1: 6, col, joints: [])
+    glassStem(c, pts, w0: 13, w1: 9, col, joints: [3, 7])
     for i in 2...9 {
         let p = pts[i], side: F = i % 2 == 0 ? 1 : -1
         let a = side * (0.9 - F(i) * 0.04) - .pi / 2
         let len: F = 34 - F(i) * 1.4
         let cx = p.x + cos(a) * len * 0.55, cy = p.y + sin(a) * len * 0.55
         let leaf = ellipse(cx, cy, len * 0.55, 10.5, a)
-        c.pane(leaf, .lin(even([leafCol.k(1.25), leafCol.k(0.95)]), P(cx, cy - 12), P(cx, cy + 12)), lw: 0.6)
-        c.emitStroke(line([(p.x + cos(a) * 8, p.y + sin(a) * 8), (p.x + cos(a) * len * 0.9, p.y + sin(a) * len * 0.9)]), leafCol.mix(RGB(0xF4FFE0), 0.7), 0.3, 2.2)
+        c.pane(leaf, .lin(even([leafCol.k(1.25), leafCol.k(0.95)]), P(cx, cy - 12), P(cx, cy + 12)), lw: 0.85)
+        c.leadLine(line([(p.x + cos(a) * 10, p.y + sin(a) * 10), (p.x + cos(a) * len * 0.8, p.y + sin(a) * len * 0.8)]), 0.4)
     }
 }
 
 func cattail(_ c: Canvas, _ bx: F, _ by: F, _ h: F, _ lean: F) {
     let top = P(bx + lean, by - h)
-    c.pane(ribbon([P(bx, by), P(bx + lean * 0.4, by - h * 0.5), top], w0: 7, w1: 5), .s(RGB(0x5F8F3A)), lw: 0.6)
-    c.leadLine(line([(top.x, top.y), (top.x + lean * 0.08, top.y - 46)]), 0.55)
+    c.pane(ribbon([P(bx, by), P(bx + lean * 0.4, by - h * 0.5), top], w0: 11, w1: 8), .lin(even([RGB(0x7FB04A), RGB(0x4F7F32)]), P(bx - 6, 0), P(bx + 6, 0)), lw: 0.9)
+    c.pane(ribbon([P(top.x, top.y - 20), P(top.x + lean * 0.04, top.y - 36), P(top.x + lean * 0.08, top.y - 52)], w0: 7, w1: 4), .s(RGB(0x7A9A3E)), lw: 0.7)
     let head = ellipse(top.x + lean * 0.04, top.y + 6, 11, 34, atan2(lean, h))
     c.pane(head, .lin(even([RGB(0xA0623A), RGB(0x6A3A20)]), P(top.x - 12, 0), P(top.x + 12, 0)), lw: 0.9)
     c.paintSoft(head, P(top.x + 8, top.y + 30), 30, 0.4)
@@ -404,13 +419,13 @@ func grassTuft(_ c: Canvas, _ bx: F, _ by: F, _ h: F, _ col: RGB, n: Int = 5, se
         let t = F(i) / F(max(1, n - 1)) - 0.5
         let hh = h * (0.7 + 0.3 * F((i * 7 + seed * 3) % 5) / 4)
         let pts = [P(bx + t * 30, by), P(bx + t * 40 + t * 18, by - hh * 0.5), P(bx + t * 90, by - hh)]
-        c.pane(ribbon(pts, w0: 13, w1: 2), .lin(even([col.k(1.25), col.k(0.85)]), P(bx, by - hh), P(bx, by)), lw: 0.6)
+        c.pane(ribbon(pts, w0: 15, w1: 3), .lin(even([col.k(1.25), col.k(0.85)]), P(bx, by - hh), P(bx, by)), lw: 0.8)
     }
 }
 
 func iris(_ c: Canvas, _ x: F, _ y: F, _ s: F) {
     let petal = RGB(0x7A4FD0), light = RGB(0xB9A2F2)
-    c.pane(ribbon([P(x, y + 60 * s), P(x + 2, y + 20 * s), P(x, y)], w0: 5, w1: 4), .s(RGB(0x4E8A3C)), lw: 0.5)
+    c.pane(ribbon([P(x, y + 60 * s), P(x + 2, y + 20 * s), P(x, y)], w0: 9, w1: 7), .s(RGB(0x4E8A3C)), lw: 0.8)
     for i in [-1, 1] as [F] {
         c.pane(ellipse(x + i * 14 * s, y + 8 * s, 9 * s, 20 * s, i * 0.6), .lin(even([light, petal]), P(x, y - 10), P(x, y + 30 * s)), lw: 0.6)
     }
@@ -419,16 +434,19 @@ func iris(_ c: Canvas, _ x: F, _ y: F, _ s: F) {
     c.paintFill(ellipse(x, y + 6 * s, 2.5 * s, 7 * s), 0.6)
 }
 
-/// A dim, small fish far back in the water (depth layer): one sheet of glass, no bright eye.
-func farFish(_ c: Canvas, _ x: F, _ y: F, _ L: F, flip: Bool, _ col: RGB) {
+/// A small fish far back in the water (depth layer): painted onto the water glass in thin grisaille, no lead of its own.
+func farFish(_ c: Canvas, _ x: F, _ y: F, _ L: F, flip: Bool, _ a: F = 0.32) {
     c.push(CGAffineTransform(translationX: x, y: y).scaledBy(x: (flip ? -L : L) * 0.01, y: L * 0.01))
-    c.pane(sm([(-36, 0), (-62, -22), (-54, 0), (-62, 22)]), .s(col.k(0.88)), lw: 0.5)
-    c.pane(sm([(50, 2), (36, -15), (0, -21), (-34, -8), (-41, 0), (-34, 8), (0, 19), (36, 13)]), .lin(even([col.k(1.15), col.k(0.86)]), P(0, -20), P(0, 20)), lw: 0.6)
-    c.paintFill(circle(32, -4, 4), 0.55)
+    c.paintFill(sm([(-36, 0), (-62, -22), (-54, 0), (-62, 22)]), a * 0.85)
+    c.paintFill(sm([(50, 2), (36, -15), (0, -21), (-34, -8), (-41, 0), (-34, 8), (0, 19), (36, 13)]), a)
+    c.paintFill(sm([(10, -20), (-4, -34), (-16, -32), (-24, -12)]), a * 0.85)
+    c.paintFill(circle(32, -4, 4), min(1, a * 2.2))
     c.pop()
 }
 
-func panel(_ c: Canvas, _ x: F, _ y: F, _ w: F, _ h: F, _ r: F, seams: [F] = []) {
+let hudTeal = RGB(0x2A9690), hudAmber = RGB(0xD0892C), hudRuby = RGB(0xA62A3A)
+
+func panel(_ c: Canvas, _ x: F, _ y: F, _ w: F, _ h: F, _ r: F, seams: [F] = [], tints: [RGB]) {
     let fw: F = 12
     let outer = rrect(x, y, w, h, r), inner = rrect(x + fw, y + fw, w - 2 * fw, h - 2 * fw, r - fw * 0.8)
     // frame: a ring of amber jewel segments
@@ -444,39 +462,33 @@ func panel(_ c: Canvas, _ x: F, _ y: F, _ w: F, _ h: F, _ r: F, seams: [F] = [])
         c.pane(ring.intersection(wedge), .lin(even([col.k(1.2), col, col.k(0.85)]), P(x, y), P(x, y + h)), lw: 1.1)
     }
     c.leadLine(outer, 1.7)
-    // body: pale opalescent glass, one pane per item group
-    let tints = [RGB(0xA9DCCB), RGB(0xC9BCEB), RGB(0xA8CDEE), RGB(0xEED39A)]   // opalescent, faintly tinted (not milk-white)
+    // body: one sheet of jewel glass per item group, lit from behind (bright heart, deeper toward the lead)
     let xs = [x] + seams + [x + w]
     for k in 0..<(xs.count - 1) {
         let band = rect(xs[k], y - 10, xs[k + 1] - xs[k], h + 20)
         let t = tints[k % tints.count]
-        c.pane(inner.intersection(band), .rad(even([t.k(1.12), t, t.k(0.84)]), P((xs[k] + xs[k + 1]) / 2 - 10, y + h * 0.35), max(h, xs[k + 1] - xs[k]) * 0.85), lw: 1.0, opal: true)
+        c.pane(inner.intersection(band), .rad([(0, t.k(1.3)), (0.45, t.k(1.04)), (1, t.k(0.72))], P((xs[k] + xs[k + 1]) / 2 - 10, y + h * 0.4), max(h, xs[k + 1] - xs[k]) * 0.75), lw: 1.0)
     }
 }
 
 func jewelButton(_ c: Canvas, _ cx: F, _ cy: F, _ r: F, _ ring: RGB, _ inner: RGB, count: Int, selected: Bool, icon: () -> Void) {
-    if selected {
-        c.glow(cx, cy, r * 1.5, RGB(0xFFE79A), 0.22)
-        c.emitStroke(circle(cx, cy, r + 9), RGB(0xFFF2B0), 0.6, 5, blur: 14)
-    }
-    c.pane(circle(cx, cy, r), .rad(even([ring.k(1.35), ring, ring.k(0.6)]), P(cx + r * 0.3, cy - r * 0.4), r * 1.3), lw: 1.5)
-    for k in 0..<8 {   // faceted ring
+    let lit: F = selected ? 1.2 : 1, ri: F = 0.72
+    c.pane(circle(cx, cy, r), .rad(even([ring.k(1.35 * lit), ring.k(lit), ring.k(0.62 * lit)]), P(cx + r * 0.3, cy - r * 0.4), r * 1.3), lw: 1.5)
+    // count: small gold roundels set into the lower arc of the ring, each leaded in like a jewel
+    let pipA = (0..<count).map { F.pi / 2 + (F($0) - F(count - 1) / 2) * 0.37 }
+    for k in 0..<8 {   // faceted ring (no facet lead through a roundel)
         let a = F(k) / 8 * 2 * .pi + 0.2
-        c.leadLine(line([(cx + cos(a) * r * 0.8, cy + sin(a) * r * 0.8), (cx + cos(a) * r, cy + sin(a) * r)]), 0.5)
+        if pipA.contains(where: { abs($0 - a) < 0.24 }) { continue }
+        c.leadLine(line([(cx + cos(a) * r * ri, cy + sin(a) * r * ri), (cx + cos(a) * r, cy + sin(a) * r)]), 0.5)
     }
-    c.pane(circle(cx, cy, r * 0.78), .rad(even([inner.k(1.12), inner, inner.k(0.88)]), P(cx + r * 0.2, cy - r * 0.3), r), lw: 1.0, opal: true)
+    c.pane(circle(cx, cy, r * ri), .rad(even([inner.k(1.12 * lit), inner.k(lit), inner.k(0.88)]), P(cx + r * 0.2, cy - r * 0.3), r), lw: 1.0, opal: !selected)
     icon()
-    c.emitFill(ellipse(cx + r * 0.42, cy - r * 0.62, r * 0.2, r * 0.08, 0.6), RGB(0xFFFFFF), 0.55)
-    let bx = cx + r * 0.74, by = cy - r * 0.7, rr = r * 0.40
-    c.pane(circle(bx, by, rr), .rad(even([RGB(0x6A55C0), RGB(0x41308E), RGB(0x2C2068)]), P(bx - rr * 0.3, by - rr * 0.35), rr * 1.4), lw: 1.2)
-    let d = rr * 0.46
-    let layouts: [Int: [(F, F)]] = [1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)],
-                                    4: [(-1, -1), (1, -1), (-1, 1), (1, 1)], 5: [(-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)]]
-    for (px, py) in layouts[count] ?? [] {
-        let q = P(bx + px * d, by + py * d)
-        c.pane(circle(q.x, q.y, rr * 0.21), .rad(even([RGB(0xFFFBE0), RGB(0xF6CF5A)]), P(q.x - 1, q.y - 1), rr * 0.26), lw: 0.4, opal: true)
-        c.glow(q.x, q.y, rr * 0.4, RGB(0xFFE9A0), 0.22)
+    let pm = r * (1 + ri) / 2, pr = r * 0.105
+    for a in pipA {
+        let q = P(cx + cos(a) * pm, cy + sin(a) * pm)
+        c.pane(circle(q.x, q.y, pr), .rad(even([RGB(0xFFF4C0), RGB(0xF4C14A), RGB(0xD08A1E)]), P(q.x - pr * 0.3, q.y - pr * 0.3), pr * 1.3), lw: 0.6)
     }
+    if selected { c.goldLine(circle(cx, cy, r), 1.6); c.goldLine(circle(cx, cy, r * ri), 1.1) }
 }
 
 // MARK: - Scene
@@ -509,7 +521,7 @@ func drawScene(_ c: Canvas, phone: Bool) {
     let Wu = c.Wu
     // side inset: iPhone landscape keeps HUD cards >= 60 pt from the edges (Dynamic Island side)
     let inset: F = phone ? 156 : 44
-    let sun = P(Wu * 0.525, 104); c.sun = sun
+    let sun = P(Wu * (phone ? 0.478 : 0.485), 104); c.sun = sun
     // iPhone: the water line sits a little higher so the water, not the earth, is the big area
     let surf: F = phone ? 404 : 432; c.surf = surf
     let dy = surf - 432
@@ -520,7 +532,8 @@ func drawScene(_ c: Canvas, phone: Bool) {
     let br: F = phone ? 86 : 66, gap: F = phone ? 28 : 32, pad: F = phone ? 24 : 30, vpad: F = phone ? 14 : 22
     let tw = 4 * 2 * br + 3 * gap + 2 * pad, th: F = 2 * br + 2 * vpad
     let tx = Wu / 2 - tw / 2, ty = 1000 - (phone ? 56 : 26) - th
-    let fl = ty - 30
+    // iPhone keeps a clear band of earth between the pebble row and the tray
+    let fl = ty - (phone ? 58 : 30)
     func bcx(_ i: Int) -> F { tx + pad + br + F(i) * (2 * br + gap) }
     let ik = br / 70
     // narrow earth banks at the sides, so the water is the dominant area
@@ -559,17 +572,29 @@ func drawScene(_ c: Canvas, phone: Bool) {
 
     // Clouds (opalescent glass), clear of the HUD, the hills and the dragonfly
     func cloud(_ x: F, _ y: F, _ s: F) {
-        var p: CGPath = rrect(x - 120 * s, y - 10 * s, 240 * s, 46 * s, 23 * s)
-        for (dx, dy, r) in [(F(-70), F(0), F(40)), (F(-15), F(-30), F(56)), (F(50), F(-12), F(44)), (F(95), F(12), F(26))] {
-            p = p.union(circle(x + dx * s, y + dy * s, r * s))
+        let base = rrect(x - 104 * s, y - 10 * s, 218 * s, 44 * s, 22 * s)
+        var p: CGPath = base
+        // puffs laid back to front, so the cames between them follow the curve of each puff
+        let puffs: [(F, F, F)] = [(95, 12, 26), (-70, 0, 40), (50, -12, 44), (-15, -30, 56)]
+        for (dx, dy, r) in puffs { p = p.union(circle(x + dx * s, y + dy * s, r * s)) }
+        c.pane(p, .rad([(0, RGB(0xFFF2CC)), (0.5, RGB(0xFFE2A6)), (1, RGB(0xF4C08A))], P(x - 30 * s, y - 50 * s), 150 * s), lw: 1.1, opal: true)
+        // a came drops from each crevice between two puffs, so every puff is its own sheet
+        let order = [puffs[1], puffs[3], puffs[2], puffs[0]]   // left to right
+        for k in 0..<3 {
+            let (ax, ay, ar) = order[k], (bx2, by2, br2) = order[k + 1]
+            let c1 = P(x + ax * s, y + ay * s), c2 = P(x + bx2 * s, y + by2 * s), r1 = ar * s, r2 = br2 * s
+            let ddx = c2.x - c1.x, ddy = c2.y - c1.y, d = sqrt(ddx * ddx + ddy * ddy)
+            let a = (r1 * r1 - r2 * r2 + d * d) / (2 * d), h = sqrt(max(0, r1 * r1 - a * a))
+            let mx = c1.x + a * ddx / d, my = c1.y + a * ddy / d
+            let ix = mx + h * ddy / d, iy = my - h * ddx / d   // the upper crossing (y down)
+            c.leadLine(sm([(ix, iy), (ix + 5 * s, (iy + y + 14 * s) / 2), (ix + 2 * s, y + 14 * s)], closed: false), 0.8)
         }
-        c.pane(p, .lin(even([RGB(0xFFFFFF), RGB(0xF1ECFF)]), P(x, y - 80 * s), P(x, y + 30 * s)), lw: 0.8, opal: true)
         let low = p.intersection(sm([(x - 200 * s, y + 8 * s), (x - 40 * s, y + 18 * s), (x + 60 * s, y + 4 * s), (x + 200 * s, y + 14 * s), (x + 200 * s, y + 90 * s), (x - 200 * s, y + 90 * s)]))
-        c.pane(low, .s(RGB(0xD9D3F3)), lw: 0.6, opal: true)
-        c.leadLine(sm([(x - 30 * s, y - 50 * s), (x - 5 * s, y - 20 * s), (x + 30 * s, y - 8 * s)], closed: false), 0.4)
+        c.pane(low, .lin(even([RGB(0xF8D2A8), RGB(0xEEB28C)]), P(x, y), P(x, y + 40 * s)), lw: 1.0, opal: true)
     }
     // each cloud sits between two sunburst rings, so no ring lead pokes out under it like a stick
-    if phone { cloud(sun.x + 320, 196, 0.52) } else { cloud(sun.x + 488, 212, 0.56) }
+    // (iPhone: tucked low behind the hills, under the larger meter)
+    if phone { cloud(sun.x + 770, 266, 0.48) } else { cloud(sun.x + 488, 212, 0.56) }
 
     // Far hills: emerald / teal sheets lit from behind, cut into panes like the fields
     func hill(_ base: F, _ amp: F, _ ph: F) -> CGMutablePath {
@@ -625,7 +650,7 @@ func drawScene(_ c: Canvas, phone: Bool) {
     for (i, x0) in [Wu * 0.36, Wu * 0.47, Wu * 0.585, Wu * 0.70].enumerated() {
         let w0: F = 46 + F(i % 2) * 22, slope: F = (x0 - sun.x) / (surf - sun.y) * 0.55 - 0.08
         let p = line([(x0, surf), (x0 + w0, surf), (x0 + w0 + 90 + slope * depth, surf + depth), (x0 + slope * depth - 24, surf + depth)]); p.closeSubpath()
-        c.pane(p, .lin([(0, RGB(0xC2F2E4)), (0.5, RGB(0x6CC9D3)), (1, RGB(0x3A92C2))], P(0, surf), P(0, surf + depth)), lw: 0.75)
+        c.shaftFill(p, 1)   // no pane of its own: it lightens the water panes it passes through
     }
     // water leads: one detail weight; long swells, joined by a few gentle S-shaped cames (wave-shaped panes)
     var rowY: [F] = []
@@ -644,29 +669,38 @@ func drawScene(_ c: Canvas, phone: Bool) {
             let s: F = k % 2 == 0 ? 1 : -1
             let ya = rowAt(k, x), yb = rowAt(k + 1, x + 24 * s)
             c.leadLine(sm([(x, ya - 2), (x + 16 * s, (ya + yb) / 2), (x + 24 * s, yb + 2)], closed: false), 0.75)
-            x += 260 + rnd() * 180
+            x += 150 + rnd() * 120
         }
     }
+    // the waterline: a row of aqua highlight panes of uneven depth (warmer under the sun), not one pale band
     var sp: [CGPoint] = [P(-20, surf - 8)]
-    for i in 0...30 { let x = -20 + (Wu + 40) * F(i) / 30; sp.append(P(x, surf + 9 + 4 * sin(x / 40))) }
+    for i in 0...40 { let x = -20 + (Wu + 40) * F(i) / 40; sp.append(P(x, surf + 10 + 5 * sin(x / 40) + 4 * sin(x / 13 + 1))) }
     sp.append(P(Wu + 20, surf - 8))
-    c.pane(smooth(sp, closed: true), .lin(even([RGB(0xE6FFF6), RGB(0xA8EDE0)]), P(0, surf - 8), P(0, surf + 12)), lw: 0.9)
+    let strip = smooth(sp, closed: true)
+    var wx: F = -20, wk = 0
+    while wx < Wu + 20 {
+        let w = 110 + rnd() * 90
+        let cut = line([(wx, surf - 30), (wx + w + 8, surf - 30), (wx + w - 8, surf + 30), (wx - 16, surf + 30)]); cut.closeSubpath()
+        let warm = max(0, 1 - abs(wx + w / 2 - sun.x) / 420)
+        let base = (wk % 2 == 0 ? RGB(0x9FE3D2) : RGB(0x86D6CB)).mix(RGB(0xF2E6A6), warm * 0.55)
+        c.pane(strip.intersection(cut), .lin(even([base.k(1.12), base.k(0.9)]), P(0, surf - 8), P(0, surf + 16)), lw: 0.9)
+        wx += w; wk += 1
+    }
 
     // depth layer: dim far plants and small far fish behind everything else in the water
     for (fx, h, sw) in [(F(0.33), F(0.62), F(18)), (F(0.42), F(0.45), F(-14)), (F(0.62), F(0.55), F(16)), (F(0.69), F(0.38), F(-12))] {
         let x = Wu * fx, by = floorAt(x) + 10
         var pts: [CGPoint] = []
         for i in 0...6 { let t = F(i) / 6; pts.append(P(x + sw * sin(t * 2.4) * t, by - (fl - surf) * h * t)) }
-        c.pane(ribbon(pts, w0: 16, w1: 9), .lin(even([RGB(0x4FA9A0), RGB(0x2F7E80)]), pts.last!, pts[0]), lw: 0.55)
+        c.pane(ribbon(pts, w0: 18, w1: 11), .lin(even([RGB(0x4FA9A0), RGB(0x2F7E80)]), pts.last!, pts[0]), lw: 0.8)
     }
-    let farCol = RGB(0x4E9DB4)
     if phone {
-        farFish(c, Wu * 0.36, surf + 70, 62, flip: false, farCol)
-        farFish(c, Wu * 0.66, surf + 150, 56, flip: true, farCol.mix(RGB(0x6FA0C8), 0.5))
+        farFish(c, Wu * 0.36, surf + 70, 62, flip: false)
+        farFish(c, Wu * 0.66, surf + 150, 56, flip: true)
     } else {
-        farFish(c, Wu * 0.30, surf + 80, 70, flip: false, farCol)
-        farFish(c, Wu * 0.345, surf + 112, 54, flip: false, farCol.k(0.94))
-        farFish(c, Wu * 0.70, surf + 250, 64, flip: true, farCol.mix(RGB(0x6FA0C8), 0.5))
+        farFish(c, Wu * 0.30, surf + 80, 70, flip: false)
+        farFish(c, Wu * 0.345, surf + 112, 54, flip: false, 0.26)
+        farFish(c, Wu * 0.70, surf + 250, 64, flip: true)
     }
 
     // lily-pad stems: thin translucent glass with a lit core, a gentle curve and lead joints
@@ -676,7 +710,7 @@ func drawScene(_ c: Canvas, phone: Bool) {
         var pts: [CGPoint] = []
         let y0 = surf + 8, y1 = floorAt(x + bend[i]) + 6
         for j in 0...12 { let t = F(j) / 12; pts.append(P(x + bend[i] * t * t + 14 * sin(t * 4.2 + F(i) * 2) * t, y0 + t * (y1 - y0))) }
-        glassStem(c, pts, w0: 8, w1: 7, RGB(0x63BE62), joints: [4, 8])
+        glassStem(c, pts, w0: 13, w1: 11, RGB(0x5DB85E), joints: [4, 8])
     }
 
     // underwater plants
@@ -716,12 +750,13 @@ func drawScene(_ c: Canvas, phone: Bool) {
         fish(c, Wu * 0.14 + 40, surf + 120, 104, flip: false, body: RGB(0xE0507A), head: RGB(0xF07898), fin: RGB(0xFFB3C8), belly: RGB(0xFFE1EA), rot: 0.04)
     }
 
-    // earth: banks and floor, a calm mosaic of large irregular umber / sienna panes, dark so the creatures pop
+    // earth: banks and floor, a calm mosaic of large irregular amber / sienna / garnet panes, lit from behind like the rest
+    c.soilOn = true
     let g = CGMutablePath()
     g.addPath(sm(floorPts, closed: false))
     g.addLine(to: P(Wu + 30, 1020)); g.addLine(to: P(-30, 1020)); g.closeSubpath()
-    c.pane(g, .s(RGB(0x6A4128)), lw: 1.2)
-    let earth: [RGB] = [RGB(0x9A6436), RGB(0x84502C), RGB(0xA8743E), RGB(0x76482A), RGB(0x8E5E34), RGB(0x7A5A34)]
+    c.pane(g, .s(RGB(0x8A4A2A)), lw: 1.2)
+    let earth: [RGB] = [RGB(0x9A6030), RGB(0x84422C), RGB(0x9C7038), RGB(0x7C3A30), RGB(0x8E5634), RGB(0x926636)]
     let cw: F = 150, chh: F = 112
     let ncx = Int((Wu + 80) / cw) + 1, ncy = Int((1040 - 360) / chh) + 1
     var vt: [[CGPoint]] = []
@@ -740,11 +775,11 @@ func drawScene(_ c: Canvas, phone: Bool) {
         let cxp = (vt[j][i].x + vt[j + 1][i + 1].x) / 2, cyp = (vt[j][i].y + vt[j + 1][i + 1].y) / 2
         let deep = min(1, max(0, (cyp - floorAt(cxp) - 30) / 220))
         let col = earth[Int(rnd() * F(earth.count)) % earth.count]
-        let v = (0.88 + rnd() * 0.18) * (1 - 0.20 * deep)
-        c.pane(piece, .rad([(0, col.k(v * 1.3)), (0.5, col.k(v)), (1, col.k(v * 0.76))], P(cxp - 10, cyp - 12), cw * 0.8), lw: 0.8)
+        let v = (0.88 + rnd() * 0.18) * (1 - 0.10 * deep)
+        c.pane(piece, .rad([(0, col.k(v * 1.3).mix(RGB(0xF2B45A), 0.1)), (0.5, col.k(v)), (1, col.k(v * 0.8))], P(cxp - 10, cyp - 12), cw * 0.8), lw: 0.9)
     } }
     // a few pebbles set into the lead junctions
-    let stones: [RGB] = [RGB(0xB49A78), RGB(0xC28456), RGB(0xA6A08A), RGB(0xC9A866)]
+    let stones: [RGB] = [RGB(0xC89452), RGB(0xA8624A), RGB(0x7AA08C), RGB(0xD2B072)]
     var si = 0
     for j in 1..<ncy { for i in 1..<ncx {
         let v = vt[j][i]
@@ -753,23 +788,27 @@ func drawScene(_ c: Canvas, phone: Bool) {
         let st = stones[si % stones.count]; si += 1
         c.pane(ellipse(v.x, v.y, r * 1.25, r * 0.95, (rnd() - 0.5) * 0.8), .rad(even([st.k(1.2), st.k(0.9), st.k(0.65)]), P(v.x - 3, v.y - 5), r * 1.5), lw: 0.9)
     } }
-    // three clean roots hanging from each bank, and a big two-pane stone low down
+    // three leaded roots hanging from each bank, and a big agate set low in the earth
     func root(_ pts: [CGPoint], _ w: F) {
-        c.pane(ribbon(pts, w0: w, w1: w * 0.3), .lin(even([RGB(0xC08A58), RGB(0x8A5A36)]), pts[0], pts.last!), lw: 0.9)
+        glassStem(c, pts, w0: w, w1: w * 0.35, RGB(0x6E3424), joints: pts.count > 3 ? [1, 2] : [1])
     }
     for side: F in [0, 1] {
         func X(_ f: F) -> F { side == 0 ? Wu * f * bk : Wu - Wu * f * bk }
         let sg: F = side == 0 ? 1 : -1
-        root([P(X(0.03), 404 + dy), P(X(0.036), 450 + dy), P(X(0.026), 500 + dy), P(X(0.034), 548 + dy)], 18)
-        root([P(X(0.062), 410 + dy), P(X(0.068), 444 + dy), P(X(0.082) - sg * 4, 476 + dy)], 13)
-        root([P(X(0.012), 420 + dy), P(X(0.010), 470 + dy), P(X(0.016), 512 + dy)], 11)
-        for (f, yy, r, a) in [(F(0.06), F(860), F(44), F(0.2))] {
-            let sx = X(f), sy = min(yy, 1000 - r * 0.6)
-            guard g.contains(P(sx, sy - r * 0.8)) else { continue }
-            let st = ellipse(sx, sy, r * 1.3, r * 0.9, a)
-            let half = line([(sx - r * 3, sy - r * 3), (sx + r * 0.25, sy - r * 3), (sx - r * 0.2, sy + r * 3), (sx - r * 3, sy + r * 3)]); half.closeSubpath()
-            c.pane(st.intersection(half), .rad(even([RGB(0xB8AE9C), RGB(0x857A6A)]), P(sx - r * 0.5, sy - r * 0.4), r * 1.6), lw: 1.0)
-            c.pane(st.subtracting(half), .rad(even([RGB(0x9E9484), RGB(0x6C6254)]), P(sx, sy - r * 0.3), r * 1.6), lw: 1.0)
+        root([P(X(0.03), 404 + dy), P(X(0.036), 450 + dy), P(X(0.026), 500 + dy), P(X(0.034), 548 + dy)], 19)
+        root([P(X(0.062), 410 + dy), P(X(0.068), 444 + dy), P(X(0.082) - sg * 4, 476 + dy)], 15)
+        root([P(X(0.012), 420 + dy), P(X(0.010), 470 + dy), P(X(0.016), 512 + dy)], 12)
+        // a little cluster of river stones low in the earth: irregular, each with a lit cap facet
+        let r: F = phone ? 36 : 42, sx = X(0.095), sy = min(phone ? 884 : 872, 1000 - r * 1.2)
+        if g.contains(P(sx, sy - r * 1.1)) {
+            for (ox, oy, rr, col) in [(F(-1.25), F(0.45), F(0.5), RGB(0x6E9A86)), (F(1.3), F(0.5), F(0.6), RGB(0xA23C34)), (F(0), F(0), F(1), RGB(0xC8873E))] {
+                let x0 = sx + ox * r * sg, y0 = sy + oy * r, R = r * rr
+                var pts: [CGPoint] = []
+                for k in 0..<8 { let a = F(k) / 8 * 2 * .pi; let q = R * (0.86 + 0.26 * rnd()); pts.append(P(x0 + cos(a) * q * 1.3, y0 + sin(a) * q * 0.9)) }
+                let st = smooth(pts)
+                c.pane(st, .rad(even([col.k(1.15), col, col.k(0.72)]), P(x0 - R * 0.3, y0 - R * 0.3), R * 1.6), lw: 1.1)
+                c.pane(st.intersection(ellipse(x0 - R * 0.5, y0 - R * 0.38, R * 0.6, R * 0.34, -0.45)), .rad(even([col.k(1.5), col.k(1.2)]), P(x0 - R * 0.55, y0 - R * 0.45), R * 0.6), lw: 0.6)
+            }
         }
     }
     // sand bed in strips with gravel resting on it: the strip above the tray where everything roots
@@ -790,6 +829,7 @@ func drawScene(_ c: Canvas, phone: Bool) {
         c.pane(ellipse(px0, fy + 4, r * 1.3, r * 0.78, (rnd() - 0.5) * 0.5), .rad(even([stones[si % 4].k(1.2), stones[si % 4].k(0.8)]), P(px0 + 6, fy - 4), r * 1.6), lw: 0.8)
         px0 += r * 2.4 + rnd() * 40; si += 1
     }
+    c.soilOn = false
     // cause and effect 2: a snail grazing the algae off a rock leaves it sparkling clean
     let rkx = Wu * 0.865, rb = floorAt(rkx) - 6
     let rock = sm([(Wu * 0.825, rb + 4), (Wu * 0.84, rb - 40), (Wu * 0.88, rb - 50), (Wu * 0.905, rb - 14), (Wu * 0.9, rb + 12), (Wu * 0.84, rb + 16)])
@@ -815,13 +855,13 @@ func drawScene(_ c: Canvas, phone: Bool) {
     iris(c, bx(0.045), 300 + dy, 1.15)
     iris(c, bx(0.085), 318 + dy, 0.95)
     grassTuft(c, bx(0.07), 396 + dy, 70, RGB(0x4E9A3E), n: 5, seed: 2)
-    cattail(c, bx(0.925), 404 + dy, 150, -22)
-    cattail(c, bx(0.952), 392 + dy, 166, 6)
-    cattail(c, bx(0.982), 392 + dy, 136, 22)
-    grassTuft(c, bx(0.95), 400 + dy, 96, RGB(0x5DAE4A), n: 6, seed: 3)
+    cattail(c, bx(0.912), 404 + dy, 104, -16)
+    cattail(c, bx(0.938), 394 + dy, 122, -5)
+    cattail(c, bx(0.962), 396 + dy, 96, 6)
+    grassTuft(c, bx(0.95), 400 + dy, 90, RGB(0x5DAE4A), n: 6, seed: 3)
 
     // dragonfly: bigger, jewel-bright, against open sun-ray glass
-    dragonfly(c, Wu * (phone ? 0.43 : 0.44), 236 + dy * 0.5, 1.2, -1.2)
+    dragonfly(c, Wu * (phone ? 0.385 : 0.392), phone ? 292 : 262, phone ? 1.05 : 1.15, 1.25)
 
     // lily pads + resident frogs (foreground: heavier leads)
     lilyPad(c, padX[0], surf, 92, 25)
@@ -830,16 +870,15 @@ func drawScene(_ c: Canvas, phone: Bool) {
     if phone { lilyPad(c, Wu * 0.86, surf + 2, 58, 17, base: RGB(0x4BA857), flower: true) }
     lilyPad(c, padX[3], surf, 88, 24, base: RGB(0x46A25A))
     frog(c, padX[3] - 2, surf - 4, 0.76, body: RGB(0x2FB5A0), belly: RGB(0xD7F4D2), toes: RGB(0xF59A3E))
-    lilyPad(c, padX[2], surf, 98, 26, base: RGB(0x5DBB55))
-    c.emitStroke(ellipse(padX[2], surf - 2, 118, 34), RGB(0xFFF0A0), 0.6, 4, blur: 14)
-    c.glow(padX[2], surf - 6, 150, RGB(0xFFE8A0), 0.16)
-    c.paintSoft(ellipse(padX[2], surf, 98, 26), P(padX[2] + 10, surf - 2), 70, 0.38)
+    // the landing pad: a brighter, back-lit sheet with a gold came round its rim (no glow)
+    lilyPad(c, padX[2], surf, 98, 26, base: RGB(0x74D060), gilded: true)
+    c.paintSoft(ellipse(padX[2], surf, 98, 26), P(padX[2] + 10, surf - 2), 70, 0.3)
 
     // ---- foreground: UI (the HUD floats a little in front of the window and casts a soft shadow) ----
     c.frontOn = true
 
     // tray
-    panel(c, tx, ty, tw, th, 44, seams: (0..<3).map { bcx($0) + br + gap / 2 })
+    panel(c, tx, ty, tw, th, 44, seams: (0..<3).map { bcx($0) + br + gap / 2 }, tints: [hudRuby, hudTeal, hudAmber, hudTeal])
     let bcy = ty + th / 2
     jewelButton(c, bcx(0), bcy, br, RGB(0x2E9E58), RGB(0xD3EEC4), count: 5, selected: false) {
         c.push(CGAffineTransform(translationX: bcx(0), y: bcy).scaledBy(x: 0.9 * ik, y: 0.9 * ik))
@@ -862,12 +901,12 @@ func drawScene(_ c: Canvas, phone: Bool) {
     // quest card: goal (one bold house = a home for frogs) | progress slots. Larger on iPhone.
     let qx = inset, qy: F = 24, qs: F = phone ? 1.3 : 1
     c.push(CGAffineTransform(translationX: qx, y: qy).scaledBy(x: qs, y: qs).translatedBy(x: -qx, y: -qy))
-    let gr: F = 58, sr: F = 42, qp: F = 22
+    let gr: F = phone ? 62 : 58, sr: F = phone ? 60 : 42, qp: F = phone ? 18 : 22, fk = sr / 42
     let qh = 2 * gr + 2 * qp, hy = qy + qh / 2
     let goalX = qx + qp + gr, divX = goalX + gr + 26
     let s0 = divX + 30 + sr, sStep = 2 * sr + 12
     let qw = s0 + 2 * sStep + sr + qp - qx
-    panel(c, qx, qy, qw, qh, 36, seams: [divX])
+    panel(c, qx, qy, qw, qh, 36, seams: [divX], tints: [hudAmber, hudRuby])
     c.pane(circle(goalX, hy, gr), .rad(even([RGB(0x9BE6DA), RGB(0x3EA7C4), RGB(0x2A7FB0)]), P(goalX + 16, hy - 26), gr * 1.3), lw: 1.4)
     let house = line([(goalX - 30, hy + 38), (goalX - 30, hy - 2), (goalX + 30, hy - 2), (goalX + 30, hy + 38)]); house.closeSubpath()
     c.pane(house, .lin(even([RGB(0xFFF2C4), RGB(0xF2C86A)]), P(0, hy - 2), P(0, hy + 38)), lw: 1.1)
@@ -885,50 +924,52 @@ func drawScene(_ c: Canvas, phone: Bool) {
         let sxp = s0 + F(i) * sStep
         if i < 2 {
             c.pane(circle(sxp, hy, sr), .rad(even([RGB(0xFFF4C6), RGB(0xF1C75E)]), P(sxp + 10, hy - 16), sr * 1.2), lw: 1.1)
-            frogFace(c, sxp, hy + 5, 0.62, i == 0 ? RGB(0x56B947) : RGB(0x2FB5A0))
+            frogFace(c, sxp, hy + 5 * fk, 0.62 * fk, i == 0 ? RGB(0x56B947) : RGB(0x2FB5A0))
         } else {
-            c.pane(circle(sxp, hy, sr), .rad(even([RGB(0xF6F3EA), RGB(0xE1DCCD)]), P(sxp, hy), sr), lw: 1.1, opal: true)
-            c.push(CGAffineTransform(translationX: sxp, y: hy + 5).scaledBy(x: 0.62, y: 0.62))
+            c.pane(circle(sxp, hy, sr), .rad(even([RGB(0xFFF6D8), RGB(0xF2E2B4)]), P(sxp, hy), sr), lw: 1.1, opal: true)
+            c.push(CGAffineTransform(translationX: sxp, y: hy + 5 * fk).scaledBy(x: 0.62 * fk, y: 0.62 * fk))
             let ghost = ellipse(0, 6, 46, 30).union(circle(-25, -20, 16)).union(circle(25, -20, 16))
             c.pane(ghost, .lin(even([RGB(0xD5EEDB), RGB(0xB3D9BF)]), P(0, -36), P(0, 36)), lw: 1.0, opal: true)
             c.pop()
-            c.emitStroke(circle(sxp, hy, sr + 3), RGB(0xFFE9A0), 0.6, 4, blur: 10)
+            c.goldLine(circle(sxp, hy, sr), 1.5)
         }
     }
     c.pop()
 
-    // water clarity meter: murky drop | one murky -> clear glass bar | clear drop.
-    // A big water-coloured drop points up at where the pond is now (4 of 5): the same teal as the water.
-    let barW: F = 226, gh: F = 124, gp: F = 26
-    let gw = gp + 64 + 14 + barW + 14 + 64 + gp
-    let gx = Wu - inset - gw, gy: F = 24, gcy = gy + gh / 2
-    let s1 = gx + gp + 64 + 14, s2 = s1 + barW + 14
-    panel(c, gx, gy, gw, gh, 36, seams: [s1 - 7, s2 - 7])
-    let murk = RGB(0x8C8A46), clear = RGB(0x5FE3E6)
-    _ = drop(c, gx + gp + 32, gcy + 2, 0.82, [RGB(0xC4BE7A), RGB(0x8C8A46), RGB(0x5A5A2E)])
-    for (dx, dy) in [(F(-8), F(6)), (F(9), F(16)), (F(-2), F(24)), (F(12), F(-2))] { c.paintFill(circle(gx + gp + 32 + dx, gcy + 2 + dy, 3), 0.55) }
-    let cd = gx + gw - gp - 32
-    _ = drop(c, cd, gcy + 2, 0.82, [RGB(0xC8F7FF), RGB(0x3AA4E8), RGB(0x1F5FBF)])
-    c.emitFill(ellipse(cd + 10, gcy - 4, 5, 10, 0.4), RGB(0xFFFFFF), 0.7)
-    c.sparkle(cd + 26, gcy - 32, 12, 0.9)
-    let barY = gy + 16, barH: F = 38
-    let bar = rrect(s1, barY, barW, barH, barH / 2)
+    // water clarity meter: murky drop | five steps from muddy to clear | clear drop. The pond is at 4 of 5:
+    // that step is the brightest sheet and wears a gold came; the step still to come is dim glass.
+    // iPhone: scaled so each drop section is a >= 60 pt target.
+    let ms: F = phone ? 1.6 : 1
+    let barW: F = phone ? 190 : 232, gh: F = 116, gp: F = 18, dw: F = 72
+    let gw = gp + dw + 12 + barW + 12 + dw + gp
+    let gx = Wu - inset - gw * ms, gy: F = 24
+    c.push(CGAffineTransform(translationX: gx, y: gy).scaledBy(x: ms, y: ms).translatedBy(x: -gx, y: -gy))
+    let gcy = gy + gh / 2
+    let s1 = gx + gp + dw + 12, s2 = s1 + barW + 12
+    panel(c, gx, gy, gw, gh, 34, seams: [s1 - 6, s2 - 6], tints: [hudTeal, hudRuby, hudAmber])
+    _ = drop(c, gx + gp + dw / 2, gcy + 4, 0.92, [RGB(0xC4A86A), RGB(0x8A6A34), RGB(0x5A4422)])
+    for (dx, dy) in [(F(-9), F(6)), (F(10), F(18)), (F(-2), F(27)), (F(13), F(-2))] { c.paintFill(circle(gx + gp + dw / 2 + dx, gcy + 4 + dy, 3.2), 0.55) }
+    let cd = gx + gw - gp - dw / 2
+    _ = drop(c, cd, gcy + 4, 0.92, [RGB(0xC8F7FF), RGB(0x3AA4E8), RGB(0x1F5FBF)])
+    let barH: F = 58, barY = gcy - barH / 2
+    let bar = rrect(s1, barY, barW, barH, 18)
+    let steps = [RGB(0x7A4E22), RGB(0x9A8E26), RGB(0x3FA048), RGB(0x1FB8B0), RGB(0x8FEAF6)]
+    let level = 3
     for i in 0..<5 {
         let x0 = s1 + F(i) * barW / 5
-        c.pane(bar.intersection(rect(x0, barY - 5, barW / 5, barH + 10)), .lin([(0, murk.k(0.95)), (1, clear.k(1.05))], P(s1, 0), P(s1 + barW, 0)), lw: 0.8)
+        let seg = bar.intersection(rect(x0, barY - 5, barW / 5, barH + 10))
+        let k: F = i == level ? 1.25 : (i > level ? 0.55 : 1)
+        let col = steps[i]
+        c.pane(seg, .rad(even([col.k(1.3 * k), col.k(k), col.k(0.75 * k)]), P(x0 + barW / 10, barY + barH * 0.4), barH * 0.8), lw: 1.0, opal: i > level)
+        if i == level { c.goldLine(seg, 1.5) }
     }
-    let level: F = 0.7, px = s1 + barW * level
-    let here = murk.mix(clear, level)
-    c.emitStroke(rrect(s1 + barW * 0.6 - 2, barY - 5, barW / 5 + 4, barH + 10, 14), RGB(0xFFE79A), 0.8, 3.5, blur: 9)
-    let pointer = drop(c, px, barY + barH + 33, 0.56, [here.k(1.3), here, here.k(0.72)])
-    c.emitStroke(pointer, RGB(0xFFE08A), 0.75, 3, blur: 8)
-    c.glow(px, barY + barH + 33, 34, RGB(0xFFE08A), 0.22)
+    c.pop()
 
     c.frontOn = false
 
     // the leap: the frog picked in the tray (glowing tile) is in mid-air above the glowing pad.
     // One short arc of gold beads, small near the frog and growing toward the pad, says where it lands.
-    let fx = padX[2] + 121, fy: F = 292 + dy, fs: F = 0.95, frot: F = -0.2
+    let fx = padX[2] + (phone ? 112 : 124), fy: F = phone ? 300 : 302, fs: F = 0.95, frot: F = -0.16
     let l0 = P(fx - 46, fy + 74), l2 = P(padX[2] + 12, surf - 18), l1 = P(l2.x + 30, l0.y - 6)
     func arc(_ t: F) -> CGPoint { P((1 - t) * (1 - t) * l0.x + 2 * (1 - t) * t * l1.x + t * t * l2.x, (1 - t) * (1 - t) * l0.y + 2 * (1 - t) * t * l1.y + t * t * l2.y) }
     for k in 0..<5 {
@@ -937,7 +978,7 @@ func drawScene(_ c: Canvas, phone: Bool) {
         c.glow(q.x, q.y, r * 2.6, RGB(0xFFD978), 0.28)
     }
     // the leaping frog (focal action): a pane of the window like the others, lit through, no cast shadow
-    frog(c, fx, fy, fs, body: RGB(0x5CC63F), belly: RGB(0xEAF2A0), toes: RGB(0xA6E070), rot: frot, leaping: true)
+    frog(c, fx, fy, fs, body: RGB(0x4AA846), belly: RGB(0xE8F2AC), toes: RGB(0x8ACB62), rot: frot, leaping: true)
     for (x, y, s) in [(fx - 120, fy - 40, F(14)), (padX[2] - 120, surf - 46, F(16))] {
         c.sparkle(x, y, s)
     }
@@ -1000,6 +1041,7 @@ func render(_ W: Int, _ H: Int, phone: Bool, out: String) {
     let N = W * H, u = Float(c.u)
     func bytes(_ ctx: CGContext, _ n: Int) -> UnsafeMutablePointer<UInt8> { ctx.data!.bindMemory(to: UInt8.self, capacity: n) }
     let col = bytes(c.color, N * 4), ld = bytes(c.lead, N), pt = bytes(c.paint, N), mt = bytes(c.mat, N), fr = bytes(c.front, N), em = bytes(c.emit, N * 4)
+    let gd = bytes(c.gold, N), shm = bytes(c.shaft, N), so = bytes(c.soil, N)
 
     // 0. float planes, lightly smoothed (CoreGraphics dithers 8-bit gradients; the grain would bloat the JPEG)
     func plane(_ src: UnsafeMutablePointer<UInt8>, _ stride: Int, _ off: Int, unpremul: Bool) -> [Float] {
@@ -1029,6 +1071,13 @@ func render(_ W: Int, _ H: Int, phone: Bool, out: String) {
         }
         nLabels += 1
     }
+    // light shafts: each pane they cross is lit as a whole (a lighter sheet), so the shaft steps along the came grid
+    var shSum = [Float](repeating: 0, count: Int(nLabels)), shCnt = shSum
+    for i in 0..<N where label[i] >= 0 { shSum[Int(label[i])] += Float(shm[i]) / 255; shCnt[Int(label[i])] += 1 }
+    let shaftOf = (0..<Int(nLabels)).map { k -> Float in let a = shSum[k] / max(1, shCnt[k]); let t = min(1, max(0, (a - 0.10) / 0.35)); return t * t * (3 - 2 * t) }
+    var goldF = [Float](repeating: 0, count: N)
+    for i in 0..<N { goldF[i] = Float(gd[i]) / 255 }
+    boxBlur(&goldF, W, H, max(1, Int(1.2 * u)), passes: 2)
 
     // 2. lead fields
     var leadF = [Float](repeating: 0, count: N)
@@ -1083,8 +1132,17 @@ func render(_ W: Int, _ H: Int, phone: Bool, out: String) {
             let dx = (Float(x) - sunX) / Float(H), dy = (Float(y) - sunY) / Float(H)
             let d2 = dx * dx + dy * dy
             var L: Float = 0.82 + 0.26 * exp(-d2 / 0.10)
-            if Float(y) > surfY { L *= 1 - 0.30 * min(1, (Float(y) - surfY) / (Float(H) - surfY)) }
+            let isSoil = so[i] > 127
+            if isSoil {
+                // earth is back-lit too: a warm, even light, a little stronger toward the middle of the window
+                let cx = (Float(x) / Float(W) - 0.5) * 2
+                L = 0.80 + 0.08 * (1 - cx * cx) - 0.10 * max(0, Float(y) / Float(H) - 0.6)
+            } else if Float(y) > surfY { L *= 1 - 0.30 * min(1, (Float(y) - surfY) / (Float(H) - surfY)) }
             if isFront { L = 0.98 }
+            if lab >= 0 {
+                let sa = shaftOf[Int(lab)]
+                if sa > 0 { r += (0.86 - r) * sa * 0.30; g += (0.97 - g) * sa * 0.30; b += (0.90 - b) * sa * 0.30; L *= 1 + 0.10 * sa }
+            }
 
             var T: Float = 1
             do {
@@ -1164,7 +1222,12 @@ func render(_ W: Int, _ H: Int, phone: Bool, out: String) {
                 let spec = pow(max(0, (nx * lx + ny * ly + nz * (lz + 1)) / sqrt(lx * lx + ly * ly + (lz + 1) * (lz + 1))), 30)
                 let pat = (fbm(xu / 4, yu / 4, 77, 3) - 0.5) * 0.09
                 let base: Float = 0.085 + pat
-                let lR = base * (0.7 + 0.45 * diff) + spec * 0.20, lG = base * (0.7 + 0.45 * diff) + spec * 0.19, lB = (base + 0.012) * (0.7 + 0.45 * diff) + spec * 0.17
+                var lR = base * (0.7 + 0.45 * diff) + spec * 0.20, lG = base * (0.7 + 0.45 * diff) + spec * 0.19, lB = (base + 0.012) * (0.7 + 0.45 * diff) + spec * 0.17
+                let gm = min(1, goldF[i] * 1.2)
+                if gm > 0.01 {   // gilded came: old gold, darker in the groove, a sheen on the light-facing side
+                    let sh = 0.40 + 0.48 * diff + pat * 2
+                    lR += (0.80 * sh + spec * 0.40 - lR) * gm; lG += (0.60 * sh + spec * 0.34 - lG) * gm; lB += (0.26 * sh + spec * 0.20 - lB) * gm
+                }
                 let w = min(1, max(0, (lm - 0.25) / 0.5))
                 let ww = w * w * (3 - 2 * w)
                 // thin bright line on the light-facing flange of the came
