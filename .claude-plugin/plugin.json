@@ -1,7 +1,7 @@
 {
   "name": "kids-game",
   "displayName": "Kids Game Skills",
-  "description": "Agent skills for making beautiful, original children's games (ages 3-5 and 6-9): concept, child design rules, art direction, code-made art, shaders, motion, sound and voice, engine, and a multi-agent build with render-judge-fix loops. Method, not a look.",
+  "description": "Agent skills for making beautiful, original children's games (ages 3-5 and 6-9): concept, child design rules, art direction, code-made art, shaders, motion, sound and voice, engine, and a multi-agent build with render-judge-fix loops. Method, not a look. Code examples are Swift and SpriteKit (iOS, iPadOS); the method carries to other engines.",
   "version": "1.0.0",
   "author": {
     "name": "Zakaria Fatahi"
@@ -18,6 +18,8 @@
     "procedural-art",
     "shaders",
     "spritekit",
+    "swift",
+    "ios",
     "animation",
     "sound-design",
     "multi-agent",

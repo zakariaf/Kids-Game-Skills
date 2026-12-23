@@ -8,7 +8,7 @@ Concept · age-band design · art direction · code-made art · shaders · motio
 
 [Agent Skills standard](https://agentskills.io) · [Contributing](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md)
 
-`11 skills` · `ages 3-5 and 6-9` · `SpriteKit first, engine-agnostic` · `works with any Agent Skills agent` · `MIT`
+`11 skills` · `ages 3-5 and 6-9` · `built on iOS with Swift + SpriteKit` · `method for any engine` · `works with any Agent Skills agent` · `MIT`
 
 </div>
 
@@ -27,6 +27,21 @@ Built on the [**Agent Skills**](https://agentskills.io) open standard, so the sa
 **Claude Code, Cursor, Codex, Copilot, Gemini CLI, Windsurf, Cline, OpenCode** and more. The
 multi-agent build is easiest with Claude Code workflows, and every step also runs in a single
 session without them.
+
+## Platform: built on iOS, Swift and SpriteKit
+
+These skills come from **one native iPhone and iPad game written in Swift with SpriteKit**, and
+that is the only stack they have been proven on. What that means for you:
+
+| Part | Skills | Tied to Swift and iOS? |
+|---|---|---|
+| Concept, look, plan, build process | `child-game-concept`, `art-direction`, `game-design-doc`, `multi-agent-game-build` | **No.** The method does not depend on a language, engine or platform. A few small samples are still Swift (the child-rules table, build commands, the private-simulator rules for parallel agents); translate them like the rest. |
+| Craft and engine | `code-made-art`, `shaders-and-rendering`, `motion-and-character-life`, `sound-music-and-voice`, `game-engine-architecture`, `render-judge-fix-loop` | **The rules are not; the code is.** Examples, templates and scripts are Swift (SpriteKit, `SKShader`, Metal, `AVAudioEngine`, Xcode, the iOS Simulator). On another stack your agent translates them. `shaders-and-rendering` has a [mapping to Metal, Godot, Unity and WebGL](skills/shaders-and-rendering/references/engine-mapping.md). |
+| Start and routing | `kids-game-start` | **Defaults to iOS.** With no platform named, it plans an iPad-first iPhone and iPad game in SpriteKit. Name your engine in your first request to change that. |
+
+**Not tried yet:** Godot, Unity, web (Phaser, PixiJS), Flutter and Flame, Android. Expect to port
+the code samples and the render-and-review tool. If you build a game on another stack with these
+skills, an issue or pull request with what you had to change is very welcome.
 
 ## Quick start
 
@@ -128,7 +143,7 @@ third-party asset or voice provider for your audience. Agents decide the rest an
 | Skill | What it governs |
 |---|---|
 | `code-made-art` | Drawing scenery, props, characters and textures in code at build time: seeded shapes, one material function, colour ramps, coloured shadows, planes. |
-| `shaders-and-rendering` | Runtime shading for 2D, SpriteKit first: what to bake and what to shade live, ramp shaders, warm-up, shader probes, overdraw, texture memory. |
+| `shaders-and-rendering` | Runtime shading for 2D, SpriteKit first (with an engine mapping): what to bake and what to shade live, ramp shaders, warm-up, shader probes, overdraw, texture memory. |
 | `motion-and-character-life` | Animation as pure timelines: beat tables, springs, a breathing idle, faces, Reduce Motion variants, motion lints. |
 | `sound-music-and-voice` | Sound made in code and checked without ears: a sound palette, synth recipes, seamless loops, loudness gates, a blind AI listener, voice lines, haptics, mixing. |
 
@@ -180,8 +195,8 @@ Scribble Friends happened to be free and offline. That was its choice, not a rul
   not yet proven by a built game, and are marked so.
 - Frame times measured on a Mac are a lower bound, not device performance.
 - Sound is judged by measurement and an AI listener. A person listening is still recommended.
-- The code examples are Swift and SpriteKit. The method carries to other engines;
-  `shaders-and-rendering` has an engine mapping.
+- Proven on one stack only: iOS and iPadOS, Swift, SpriteKit. The code examples are Swift; the
+  method is meant to carry to other engines but has not been tried there yet (see [Platform](#platform-built-on-ios-swift-and-spritekit)).
 
 ## Repository layout
 

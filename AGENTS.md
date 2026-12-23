@@ -17,6 +17,15 @@ The **`description`** in each skill's frontmatter says *when* it applies. Most s
 `references/` (deep dives), `examples/` (code samples), `templates/` (files to copy) and `scripts/`
 (runnable checks).
 
+## Platform
+
+The skills were built and proven on **iOS and iPadOS with Swift and SpriteKit**. The concept, look,
+design-doc and build-process skills are platform-neutral. The craft and engine skills keep their
+rules on any stack, but their examples, templates and scripts are Swift: when the project uses
+another engine or language (Godot, Unity, web, Flutter, Android), translate them to that stack and
+never add Swift or Xcode to it. `kids-game-start` defaults to an iOS SpriteKit game only when no
+platform is named; ask first if the project does not make it clear.
+
 ## How to use them
 
 1. **Start at `kids-game-start`** when making a new game or when unsure which skill applies. It
